@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentação de Automações Corporativas</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <div class="top-bar"></div>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="sidebar-title" href="index.html">Documentação</a>
+            <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root=""></nav>
+        </aside>
+        <main class="container">
+            <header class="header">
+                <h1>Documentação de Automações</h1>
+                <p>Catálogo dos workflows corporativos, organizado por área de negócio.</p>
+            </header>
+
+            <section aria-label="Indicadores da documentação">
+                <div class="stats-grid">
+                    <div class="stat-card"><strong>7</strong><span>Áreas de negócio</span></div>
+                    <div class="stat-card"><strong>29</strong><span>Workflows no catálogo</span></div>
+                    <div class="stat-card"><strong>17</strong><span>Workflows em produção</span></div>
+                </div>
+            </section>
+
+            <section aria-label="Áreas de negócio">
+                <h2 class="workflow-heading">Áreas de negócio</h2>
+                <div class="area-grid" data-area-cards></div>
+            </section>
+
+            <div class="search-field">
+                <label for="search">Pesquisar workflows</label>
+                <input type="search" id="search" placeholder="Pesquisar por nome, área ou número..." autocomplete="off">
+            </div>
+
+            <section data-workflow-section aria-label="Workflows de Outros">
+                <h2 class="workflow-heading" id="area-outros">01 — Outros</h2>
+                <div class="grid">
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="Outros/1.1-pacientes-por-unidade.html"><div class="card"><span class="badge pending">Planejado</span><h2>1.1 Pacientes por Unidade</h2><p>Antigo 4.3 — documentação em construção.</p></div></a>
+                </div>
+            </section>
+
+            <section data-workflow-section aria-label="Workflows de Comercial">
+                <h2 class="workflow-heading" id="area-comercial">02 — Comercial</h2>
+                <div class="grid">
+                    <div class="workflow-card"><div class="card"><span class="badge pending">Planejado</span><h2>2.1 Convênio - Previsão</h2><p>Comercial — documentação pendente.</p></div></div>
+                    <div class="workflow-card"><div class="card"><span class="badge pending">Planejado</span><h2>2.2 Convênio - Faturado</h2><p>Comercial — documentação pendente.</p></div></div>
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="Comercial/2.3-particular-recebimento-mes.html"><div class="card"><span class="badge pending">Planejado</span><h2>2.3 Particular - Recebimento mês</h2><p>Antigo 1.1 — documentação em construção.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Comercial/2.4-novos-cpfs.html"><div class="card"><span class="badge production">Em Produção</span><h2>2.4 Novos CPFs</h2><p>Antigo 4.1 — Power BI.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Comercial/2.5-medicos-demandantes.html"><div class="card"><span class="badge production">Em Produção</span><h2>2.5 Médicos Demandantes</h2><p>Antigo 4.2 — Power BI.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Comercial/2.6-medicos-solicitantes-por-exame.html"><div class="card"><span class="badge production">Em Produção</span><h2>2.6 Médicos Solicitantes por Exame</h2><p>Antigo 4.5 — Power BI.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Comercial/2.7-mes-crm-exame.html"><div class="card"><span class="badge production">Em Produção</span><h2>2.7 Mês × CRM × Exame</h2><p>Antigo 4.6 — documentação em produção.</p></div></a>
+                    <div class="workflow-card"><div class="card"><span class="badge pending">Planejado</span><h2>2.8 PB IMAGEM</h2><p>Comercial — documentação pendente.</p></div></div>
+                </div>
+            </section>
+
+            <section data-workflow-section aria-label="Workflows de Faturamento">
+                <h2 class="workflow-heading" id="area-faturamento">03 — Faturamento</h2>
+                <div class="grid">
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="Faturamento/3.1-status-data-entrada-convenio.html"><div class="card"><span class="badge pending">Planejado</span><h2>3.1 Faturamento - Status por Data de Entrada por Convênio</h2><p>Antigo 5.1 — Power BI.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="Faturamento/3.2-particular-exames.html"><div class="card"><span class="badge pending">Planejado</span><h2>3.2 Particular - Exames</h2><p>Antigo 1.2 — documentação em construção.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="Faturamento/3.3-convenio-pendente-fatura.html"><div class="card"><span class="badge pending">Planejado</span><h2>3.3 Convênio - Pendente de fatura</h2><p>Antigo 2.3 — documentação em construção.</p></div></a>
+                </div>
+            </section>
+
+            <section data-workflow-section aria-label="Workflows de PCP">
+                <h2 class="workflow-heading" id="area-pcp">04 — PCP</h2>
+                <div class="grid">
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="PCP/4.1-total-pacientes-atendidos.html"><div class="card"><span class="badge pending">Planejado</span><h2>4.1 Total de pacientes atendidos</h2><p>Antigo 1.3 — documentação em construção.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="PCP/4.2-comparativo-liberacao-posto.html"><div class="card"><span class="badge production">Em Produção</span><h2>4.2 Relatório Comparativo de Liberação por Posto de Coleta</h2><p>Antigo 6.2 — Power BI.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="PCP/4.4-exames-produzidos-data-assinatura.html"><div class="card"><span class="badge production">Em Produção</span><h2>4.4 Relatório de Exames Produzidos - Por Data de Assinatura</h2><p>Antigo 6.1 — Power BI.</p></div></a>
+                </div>
+            </section>
+
+            <section data-workflow-section aria-label="Workflows de Estoque e Armazenamento">
+                <h2 class="workflow-heading" id="area-estoque-armazenamento">05 — Estoque / Armazenamento</h2>
+                <div class="grid">
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="Estoque-Armazenamento/5.1-total-recipiente-mes-unidade.html"><div class="card"><span class="badge pending">Planejado</span><h2>5.1 Total Recipiente Mês, Unidade</h2><p>Power BI — documentação em construção.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="Estoque-Armazenamento/5.2-recipientes-triados.html"><div class="card"><span class="badge pending">Planejado</span><h2>5.2 Recipientes Triados</h2><p>Documentação em construção.</p></div></a>
+                </div>
+            </section>
+
+            <section data-workflow-section aria-label="Workflows de Recursos Humanos">
+                <h2 class="workflow-heading" id="area-recursos-humanos">06 — Recursos Humanos</h2>
+                <div class="grid">
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Recursos-Humanos/6.1-controlid-funcionarios-escalas.html"><div class="card"><span class="badge production">Em Produção</span><h2>6.1 ControlID - Dados Funcionários - Escalas ID</h2><p>Sincronização automática de funcionários e escala atual.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Recursos-Humanos/6.2-controlid-escalas.html"><div class="card"><span class="badge production">Em Produção</span><h2>6.2 ControlID - Escalas</h2><p>Sincronização diária das escalas ativas.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Recursos-Humanos/6.3-controlid-dados-funcionarios-api.html"><div class="card"><span class="badge production">Em Produção</span><h2>6.3 ControlID - Dados Funcionários - API</h2><p>Webhook /api/pb/usuario com dados de funcionários e departamentos.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Recursos-Humanos/6.4-controlid-absenteismo.html"><div class="card"><span class="badge production">Em Produção</span><h2>6.4 ControlID - Absenteísmo</h2><p>API sob demanda para relatório de absenteísmo.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Recursos-Humanos/6.5-controlid-horas-extras.html"><div class="card"><span class="badge production">Em Produção</span><h2>6.5 ControlID - Horas Extras</h2><p>API sob demanda para relatório de horas extras.</p></div></a>
+                </div>
+            </section>
+
+            <section data-workflow-section aria-label="Workflows de Qualidade">
+                <h2 class="workflow-heading" id="area-qualidade">07 — Qualidade</h2>
+                <div class="grid">
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Qualidade/7.1-exames-realizados.html"><div class="card"><span class="badge production">Em Produção</span><h2>7.1 Exames Realizados por Setor</h2><p>Indicador 452.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Qualidade/7.2-tat-analitico.html"><div class="card"><span class="badge production">Em Produção</span><h2>7.2 TAT Analítico</h2><p>Indicador 453.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Qualidade/7.3-novas-coletas.html"><div class="card"><span class="badge production">Em Produção</span><h2>7.3 Novas Coletas</h2><p>Indicador 454.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Qualidade/7.4-novas-coletas-motivos.html"><div class="card"><span class="badge production">Em Produção</span><h2>7.4 Novas Coletas por Motivo</h2><p>Indicador 454.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Qualidade/7.5-exames-retificados.html"><div class="card"><span class="badge production">Em Produção</span><h2>7.5 Exames Retificados</h2><p>Indicador 456.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="true" href="Qualidade/7.6-valores-criticos.html"><div class="card"><span class="badge production">Em Produção</span><h2>7.6 Valores Críticos</h2><p>Indicador 457.</p></div></a>
+                    <a class="workflow-card" data-workflow-link data-documented="false" href="Qualidade/7.7-qualis-status-nc.html"><div class="card"><span class="badge homolog">Em desenvolvimento</span><h2>7.7 QUALIS - Status NC</h2><p>Extração e consolidação de não conformidades.</p></div></a>
+                </div>
+            </section>
+
+            <p class="empty-state" id="search-empty" role="status" hidden>Nenhum workflow encontrado.</p>
+
+            <div class="home-columns">
+                <section class="home-panel" aria-labelledby="most-accessed-heading">
+                    <h2 id="most-accessed-heading">Workflows mais acessados</h2>
+                    <ol data-most-accessed aria-live="polite"></ol>
+                </section>
+                <section class="home-panel" aria-labelledby="recent-heading">
+                    <h2 id="recent-heading">Últimas atualizações</h2>
+                    <ul><li><a href="Comercial/2.7-mes-crm-exame.html">2.7 Mês × CRM × Exame</a> — documentação revisada em 07/10/2026.</li></ul>
+                    <p class="muted-note">Atualizações futuras devem ser registradas na página do workflow e nesta lista.</p>
+                </section>
+            </div>
+
+            <footer class="footer">Última atualização desta página: <time id="updated"></time></footer>
+        </main>
+    </div>
+    <script src="assets/js/app.js" defer></script>
+</body>
+</html>

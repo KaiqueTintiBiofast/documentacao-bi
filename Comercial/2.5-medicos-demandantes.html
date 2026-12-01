@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.5 Médicos Demandantes</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body>
+    <div class="top-bar"></div>
+    <div class="app-shell">
+        <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+        </aside>
+        <main class="container">
+            <header class="header">
+                <h1>2.5 Médicos Demandantes</h1><span class="badge production">Em Produção</span>
+            </header>
+            <section class="info-grid" aria-label="Informações rápidas">
+                <div class="info-card"><strong>Área</strong><span>Comercial</span></div>
+                <div class="info-card"><strong>Origem histórica</strong><span>Antigo 4.2</span></div>
+                <div class="info-card"><strong>Status</strong><span>Em Produção</span></div>
+                <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+                <div class="info-card"><strong>Frequência / destino</strong><span>Power BI</span></div>
+            </section>
+
+            <nav class="summary" aria-label="Sumário da página">
+                <h2>Sumário</h2>
+                <ul id="summary-list"></ul>
+            </nav>
+
+            <section class="section">
+                <h2 id="objetivo">Objetivo</h2>
+                <p>
+                    Consolidar a produção de exames por médico solicitante, convênio e unidade, disponibilizando
+                    indicadores de quantidade de exames e pacientes para consumo no Power BI.
+                </p>
+            </section>
+
+            <section class="section">
+                <h2 id="arquitetura">Arquitetura</h2>
+                <div class="flow flow-vertical" role="img" aria-label="WebHook, SQL, Code, Respond WebHook e Power BI">
+                    <div class="step">WebHook</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">SQL</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">Code</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">Respond WebHook</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">Power BI</div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 id="n8n">Fluxo n8n</h2>
+                <p>Nodes documentados para extração e disponibilização dos dados de Novos CPFs para consumo pelo Power
+                    BI.</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Node</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configurações relevantes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Webhook</td>
+                            <td>Recebe a requisição do Power BI contendo o período de consulta.</td>
+                            <td>Parâmetros esperados: dt_ini e dt_fin. Método e URL configurados no n8n.</td>
+                        </tr>
+                        <tr>
+                            <td>SQL</td>
+                            <td>Consulta os pacientes classificados como novos CPFs no período informado.</td>
+                            <td>Considera apenas unidades entre 100 e 120; exclui registros com cd_crmedico = 2.</td>
+                        </tr>
+                        <tr>
+                            <td>Code</td>
+                            <td>Realiza tratamento e padronização dos dados retornados pela consulta.</td>
+                            <td>Ajusta estrutura da resposta e prepara os registros para consumo pelo Power BI. Regras
+                                específicas documentadas no código do workflow.</td>
+                        </tr>
+                        <tr>
+                            <td>Respond to</td>
+                            <td>Retorna os dados processados ao sistema solicitante.</td>
+                            <td>Entrega o resultado em formato JSON para atualização da base analítica utilizada pelo
+                                Power BI.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="section">
+                <h2 id="sql">SQL</h2>
+                <p>Retorna a quantidade de exames e de pacientes distintos por mês, convênio, unidade, CRM e exame.</p>
+                <div class="code-actions">
+                    <button type="button" data-copy-target="sql-query" data-copy-status="sql-copy-status">Copiar
+                        SQL</button>
+                    <span class="copy-status" id="sql-copy-status" role="status" aria-live="polite"></span>
+                </div>
+                <pre class="code"><code id="sql-query">SELECT 
+  DATE_FORMAT(a.DATAENTRADA,'%Y/%m') AS data_referencia,
+  a.CONVENIO AS cod_convenio,
+  a.NOMECON AS convenio,
+  a.COLETA AS cod_posto,
+  cp.nome  AS unidade,
+  d.nome AS solicitante,
+  CONCAT(d.TIPO, ':', d.CRM) AS conselho,
+
+  SUM(b.QEXA) AS qtd_exames,
+  COUNT(DISTINCT b.RA) AS qtd_pacientes
+
+FROM cad_pac a USE INDEX(I_CAD_PAC8)
+
+INNER JOIN exames b
+  ON b.RA = a.RA
+
+INNER JOIN rel_examedico c
+  ON c.ra  = b.RA
+ AND c.pai = b.MNEUMONICO
+
+INNER JOIN crmedico d
+  ON d.TIPO = c.tipo
+ AND d.CRM  = c.crm
+ AND d.cd_crmedico <> 2
+
+INNER JOIN cad_posto cp
+  ON cp.POSTO = a.COLETA
+
+WHERE a.DATAENTRADA BETWEEN'{{ $json.body.dt_ini }} 00:00:00' AND '{{ $json.body.dt_fin }} 23:59:59'  
+  
+  AND a.COLETA BETWEEN '100' AND '120'
+
+
+GROUP BY
+  DATE_FORMAT(a.DATAENTRADA,'%Y/%m'),
+  a.COLETA,
+  cp.nome,
+  d.nome,
+  d.tipo,
+  a.CONVENIO ,
+  a.NOMECON ,
+  d.crm;</code></pre>
+            </section>
+
+            <section class="section">
+                <h2 id="campos">Campos retornados</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>data_referencia</code></td>
+                            <td>Mês de referência dos atendimentos no formato YYYY/MM.</td>
+                        </tr>
+                        <tr>
+                            <td><code>cod_convenio</code></td>
+                            <td>Código do convênio.</td>
+                        </tr>
+                        <tr>
+                            <td><code>convenio</code></td>
+                            <td>Nome do convênio.</td>
+                        </tr>
+                        <tr>
+                            <td><code>cod_posto</code></td>
+                            <td>Código da unidade de coleta.</td>
+                        </tr>
+                        <tr>
+                            <td><code>unidade</code></td>
+                            <td>Nome da unidade de atendimento.</td>
+                        </tr>
+                        <tr>
+                            <td><code>solicitante</code></td>
+                            <td>Nome do médico solicitante.</td>
+                        </tr>
+                        <tr>
+                            <td><code>conselho</code></td>
+                            <td>Identificação do médico no formato TIPO:CRM.</td>
+                        </tr>
+                        <tr>
+                            <td><code>qtd_exames</code></td>
+                            <td>Quantidade total de exames realizados no agrupamento.</td>
+                        </tr>
+                        <tr>
+                            <td><code>qtd_pacientes</code></td>
+                            <td>Quantidade de pacientes distintos atendidos no agrupamento.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="section">
+                <h2 id="troubleshooting">Troubleshooting</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Problema</th>
+                            <th scope="col">Possível causa</th>
+                            <th scope="col">Ação recomendada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Consulta sem resultados</td>
+                            <td>Não existem exames para o período informado.</td>
+                            <td>Validar as datas enviadas ao Webhook e executar a query diretamente no banco.</td>
+                        </tr>
+                        <tr>
+                            <td>Quantidade de exames divergente</td>
+                            <td>Alterações nas regras de agrupamento ou exclusões de registros médicos.</td>
+                            <td>Validar os agrupamentos e o filtro de <code>cd_crmedico &lt;&gt; 2</code>.</td>
+                        </tr>
+                        <tr>
+                            <td>Quantidade de pacientes divergente</td>
+                            <td>Diferença na contagem de pacientes distintos.</td>
+                            <td>Conferir o cálculo realizado através de <code>COUNT(DISTINCT RA)</code>.</td>
+                        </tr>
+                        <tr>
+                            <td>Erro no nó SQL</td>
+                            <td>Falha de conexão ou alteração na estrutura das tabelas.</td>
+                            <td>Verificar conexão, permissões e estrutura do banco de dados.</td>
+                        </tr>
+                        <tr>
+                            <td>Erro no nó Code</td>
+                            <td>Estrutura dos dados retornados diferente da esperada.</td>
+                            <td>Validar o JSON recebido do nó SQL.</td>
+                        </tr>
+                        <tr>
+                            <td>Power BI sem atualização</td>
+                            <td>Falha na execução do workflow ou erro na chamada do Webhook.</td>
+                            <td>Executar testes manuais no endpoint e revisar os logs do n8n.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="section">
+                <h2 id="historico">Histórico de alterações</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Alteração</th>
+                            <th scope="col">Responsável</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>08/10/2026</td>
+                            <td>Consolidação da documentação do processo em uma única página; configurações não
+                                verificadas identificadas para validação.</td>
+                            <td>Kaique Tinti</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <footer class="footer">Última atualização: <time id="updated"></time></footer>
+        </main>
+    </div>
+    <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.6 Médicos Solicitantes por Exame</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body>
+    <div class="top-bar"></div>
+    <div class="app-shell">
+        <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+        </aside>
+        <main class="container">
+            <header class="header">
+                <h1>2.6 Médicos Solicitantes por Exame</h1><span class="badge production">Em Produção</span>
+            </header>
+            <section class="info-grid" aria-label="Informações rápidas">
+                <div class="info-card"><strong>Área</strong><span>Comercial</span></div>
+                <div class="info-card"><strong>Origem histórica</strong><span>Antigo 4.5</span></div>
+                <div class="info-card"><strong>Status</strong><span>Em Produção</span></div>
+                <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+                <div class="info-card"><strong>Frequência / destino</strong><span>Power BI</span></div>
+            </section>
+
+            <nav class="summary" aria-label="Sumário da página">
+                <h2>Sumário</h2>
+                <ul id="summary-list"></ul>
+            </nav>
+
+            <section class="section">
+                <h2 id="objetivo">Objetivo</h2>
+                <p>
+                    Identificar quais médicos solicitaram cada exame no período analisado, disponibilizando os dados
+                    para consulta e análise no Power BI.
+                </p>
+            </section>
+
+            <section class="section">
+                <h2 id="arquitetura">Arquitetura</h2>
+                <div class="flow flow-vertical" role="img" aria-label="WebHook, SQL, Code, Respond WebHook e Power BI">
+                    <div class="step">WebHook</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">SQL</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">Code</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">Respond WebHook</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">Power BI</div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 id="n8n">Fluxo n8n</h2>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Node</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configurações relevantes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Webhook</td>
+                            <td>Recebe a requisição do Power BI contendo o período de consulta.</td>
+                            <td>Parâmetros esperados: dt_ini e dt_fin. Método e URL configurados no n8n.</td>
+                        </tr>
+                        <tr>
+                            <td>SQL</td>
+                            <td>Consulta os exames realizados e seus respectivos médicos solicitantes.</td>
+                            <td>Considera apenas registros no período informado e exclui médicos com cd_crmedico = 2.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Code</td>
+                            <td>Realiza tratamento e padronização dos dados retornados pela consulta.</td>
+                            <td>Ajusta estrutura da resposta e prepara os registros para consumo pelo Power BI. Regras
+                                específicas documentadas no código do workflow.</td>
+                        </tr>
+                        <tr>
+                            <td>Respond to</td>
+                            <td>Retorna os dados processados ao sistema solicitante.</td>
+                            <td>Entrega o resultado em formato JSON para atualização da base analítica utilizada pelo
+                                Power BI.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="section">
+                <h2 id="sql">SQL</h2>
+                <p>Retorna a quantidade de exames e de pacientes distintos por mês, convênio, unidade, CRM e exame.</p>
+                <div class="code-actions">
+                    <button type="button" data-copy-target="sql-query" data-copy-status="sql-copy-status">Copiar
+                        SQL</button>
+                    <span class="copy-status" id="sql-copy-status" role="status" aria-live="polite"></span>
+                </div>
+                <pre class="code"><code id="sql-query">SELECT DISTINCT
+    e.PAI AS cod_exame,
+    e.NOME AS exame,
+    d.NOME AS medico,
+    CONCAT(d.TIPO, ':', d.CRM) AS crm
+FROM cad_pac a
+
+INNER JOIN exames b
+    ON b.RA = a.RA
+
+INNER JOIN rel_examedico c
+    ON c.ra = b.RA
+   AND c.pai = b.MNEUMONICO
+
+INNER JOIN crmedico d
+    ON d.TIPO = c.tipo
+   AND d.CRM = c.crm
+   AND d.cd_crmedico <> 2
+
+INNER JOIN cad_exame e
+    ON e.PAI = b.MNEUMONICO
+
+WHERE a.DATAENTRADA BETWEEN '{{ $json.body.dt_ini }} 00:00:00'
+                        AND '{{ $json.body.dt_fin }} 23:59:59'
+
+ORDER BY e.NOME, d.NOME;</code></pre>
+            </section>
+
+            <section class="section">
+                <h2 id="campos">Campos retornados</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>cod_exame</code></td>
+                            <td>Código do exame (mnemônico).</td>
+                        </tr>
+                        <tr>
+                            <td><code>exame</code></td>
+                            <td>Nome do exame.</td>
+                        </tr>
+                        <tr>
+                            <td><code>medico</code></td>
+                            <td>Nome do médico solicitante.</td>
+                        </tr>
+                        <tr>
+                            <td><code>crm</code></td>
+                            <td>Identificação do médico no formato TIPO:CRM.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="section">
+    <h2 id="troubleshooting">Troubleshooting</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Problema</th>
+                <th scope="col">Possível causa</th>
+                <th scope="col">Ação recomendada</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Consulta sem resultados</td>
+                <td>Não existem exames registrados no período informado.</td>
+                <td>Validar as datas enviadas ao Webhook e executar a consulta diretamente no banco.</td>
+            </tr>
+            <tr>
+                <td>Médico não aparece no resultado</td>
+                <td>Registro excluído pelo filtro <code>cd_crmedico &lt;&gt; 2</code>.</td>
+                <td>Validar o cadastro do médico na tabela <code>crmedico</code>.</td>
+            </tr>
+            <tr>
+                <td>Exame não aparece na consulta</td>
+                <td>Não existe relacionamento entre exame e médico solicitante.</td>
+                <td>Validar os registros nas tabelas <code>exames</code> e <code>rel_examedico</code>.</td>
+            </tr>
+            <tr>
+                <td>Dados duplicados no Power BI</td>
+                <td>Problemas de relacionamento no modelo analítico.</td>
+                <td>Validar as chaves utilizadas nos relacionamentos do Power BI.</td>
+            </tr>
+            <tr>
+                <td>Erro no nó SQL</td>
+                <td>Falha de conexão ou alteração na estrutura das tabelas.</td>
+                <td>Verificar credenciais, conectividade e objetos utilizados pela consulta.</td>
+            </tr>
+            <tr>
+                <td>Power BI sem atualização</td>
+                <td>Falha na execução do workflow ou erro na chamada do Webhook.</td>
+                <td>Validar a execução no n8n e testar o endpoint manualmente.</td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+
+            <section class="section">
+                <h2 id="historico">Histórico de alterações</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Alteração</th>
+                            <th scope="col">Responsável</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>08/10/2026</td>
+                            <td>Consolidação da documentação do processo em uma única página; configurações não
+                                verificadas identificadas para validação.</td>
+                            <td>Kaique Tinti</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <footer class="footer">Última atualização: <time id="updated"></time></footer>
+        </main>
+    </div>
+    <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>

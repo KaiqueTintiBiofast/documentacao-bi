@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4.4 Relatório de Exames Produzidos - Por Data de Assinatura</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body>
+    <div class="top-bar"></div>
+    <div class="app-shell">
+        <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+        </aside>
+        <main class="container">
+            <header class="header">
+                <h1>4.4 Relatório de Exames Produzidos - Por Data de Assinatura</h1><span
+                    class="badge production">Em Produção</span>
+            </header>
+            <section class="info-grid" aria-label="Informações rápidas">
+                <div class="info-card"><strong>Área</strong><span>PCP</span></div>
+                <div class="info-card"><strong>Origem histórica</strong><span>Antigo 6.1</span></div>
+                <div class="info-card"><strong>Status</strong><span>Em Produção</span></div>
+                <div class="info-card"><strong>Responsável pela criação e alteração dos fluxos</strong><span>Kaique Tinti</span></div>
+                <div class="info-card"><strong>Frequência / destino</strong><span>A confirmar</span></div>
+            </section>
+            <section class="section">
+                <h2 id="objetivo">Objetivo</h2>
+
+                <p>
+                    Extrair os exames produzidos no período informado com base na data de assinatura
+                    do resultado, consolidando informações de unidade de coleta, setor, exame e
+                    unidade realizadora para disponibilização em base analítica consumida pelo Power BI.
+                </p>
+            </section>
+
+
+            <section class="section">
+                <h2 id="fluxo">Fluxo n8n</h2>
+
+                <p>
+                    Nodes documentados para extração dos exames produzidos por data de assinatura
+                    e disponibilização dos dados para consumo no Power BI.
+                </p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Node</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configurações relevantes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Webhook</td>
+                            <td>Recebe a requisição contendo o período da consulta.</td>
+                            <td>Endpoint <code>/api/pb/6/1</code>, método POST, autenticação via Header Auth.</td>
+                        </tr>
+                        <tr>
+                            <td>MySQL</td>
+                            <td>Consulta exames produzidos utilizando a data de assinatura do resultado.</td>
+                            <td>Filtra registros utilizando <code>b.DTASS</code> entre <code>dt_ini</code> e
+                                <code>dt_fin</code>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Code - Formatar Resultado Final</td>
+                            <td>Padroniza a estrutura de retorno.</td>
+                            <td>Retorna apenas os campos necessários para consumo analítico.</td>
+                        </tr>
+                        <tr>
+                            <td>Respond to Webhook</td>
+                            <td>Disponibiliza os dados processados.</td>
+                            <td>Resposta em formato JSON.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+
+            <section class="section">
+                <h2 id="arquitetura">Arquitetura</h2>
+
+                <div class="flow flow-vertical" role="img"
+                    aria-label="Webhook, MySQL, Code, Respond Webhook e Power BI">
+
+                    <div class="step">Webhook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">MySQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Respond Webhook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Power BI</div>
+
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 id="campos">Campos retornados</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>data_assinatura</code></td>
+                            <td>Mês e ano da assinatura do exame.</td>
+                        </tr>
+                        <tr>
+                            <td><code>data_cadastro</code></td>
+                            <td>Mês e ano do cadastro do atendimento.</td>
+                        </tr>
+                        <tr>
+                            <td><code>nome_posto</code></td>
+                            <td>Posto de coleta responsável pelo atendimento.</td>
+                        </tr>
+                        <tr>
+                            <td><code>setor</code></td>
+                            <td>Setor técnico associado ao exame.</td>
+                        </tr>
+                        <tr>
+                            <td><code>cod_exame</code></td>
+                            <td>Código do exame realizado.</td>
+                        </tr>
+                        <tr>
+                            <td><code>desc_exame</code></td>
+                            <td>Descrição do exame.</td>
+                        </tr>
+                        <tr>
+                            <td><code>UNIDADE_REALIZADORA</code></td>
+                            <td>Laboratório ou unidade responsável pela execução do exame.</td>
+                        </tr>
+                        <tr>
+                            <td><code>Quantidade</code></td>
+                            <td>Quantidade de exames produzidos para o agrupamento retornado.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="section">
+                <h2 id="regras">Regras de negócio</h2>
+
+                <ul>
+                    <li>Considera a data de assinatura do exame (<code>DTASS</code>) como referência para o período
+                        consultado.</li>
+                    <li>Exclui exames não assinados através da condição <code>SASS &lt;&gt; 'N'</code>.</li>
+                    <li>Agrupa os resultados por data de assinatura, data de cadastro, posto, setor, exame e unidade
+                        realizadora.</li>
+                    <li>A unidade realizadora é determinada conforme a seguinte prioridade:
+                        <ul>
+                            <li>Nome do laboratório de apoio, quando disponível;</li>
+                            <li>"NTO" quando o posto executante for 001;</li>
+                            <li>Nome do posto executante nos demais casos.</li>
+                        </ul>
+                    </li>
+                    <li>O workflow retorna apenas os campos necessários para utilização nos dashboards do Power BI.</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2 id="troubleshooting">Troubleshooting</h2>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Problema</th>
+                            <th scope="col">Possível causa</th>
+                            <th scope="col">Ação recomendada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Retorno vazio</td>
+                            <td>Não existem exames assinados no período informado.</td>
+                            <td>Validar as datas enviadas e testar a consulta diretamente no banco de dados.</td>
+                        </tr>
+                        <tr>
+                            <td>Quantidade divergente no Power BI</td>
+                            <td>Diferença de filtros entre a consulta e o dashboard.</td>
+                            <td>Comparar os filtros da consulta SQL com os utilizados no relatório.</td>
+                        </tr>
+                        <tr>
+                            <td>Unidade realizadora incorreta</td>
+                            <td>Ausência de relacionamento com laboratório de apoio ou posto executante.</td>
+                            <td>Validar os registros nas tabelas de apoio e postos.</td>
+                        </tr>
+                        <tr>
+                            <td>Erro no nó MySQL</td>
+                            <td>Falha de conexão ou indisponibilidade da base de dados.</td>
+                            <td>Verificar credenciais, permissões e conectividade com o banco.</td>
+                        </tr>
+                        <tr>
+                            <td>Erro no nó Code</td>
+                            <td>Alteração na estrutura dos dados retornados pela consulta.</td>
+                            <td>Validar os campos esperados no script de formatação.</td>
+                        </tr>
+                        <tr>
+                            <td>Webhook retorna erro 401</td>
+                            <td>Falha na autenticação por Header Auth.</td>
+                            <td>Verificar o token utilizado pelo consumidor da API.</td>
+                        </tr>
+                        <tr>
+                            <td>Power BI não atualiza os dados</td>
+                            <td>Falha na chamada do endpoint ou erro no workflow.</td>
+                            <td>Validar a execução no n8n e testar o endpoint manualmente.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+            <footer class="footer">Última atualização: <time id="updated"></time></footer>
+        </main>
+    </div>
+    <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>
