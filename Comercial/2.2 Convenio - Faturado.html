@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.2 Convênio - Faturado</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body>
+
+    <div class="top-bar"></div>
+
+    <div class="app-shell">
+
+        <aside class="sidebar">
+            <a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav"
+                 aria-label="Navegação por área de negócio"
+                 data-root="../"></nav>
+        </aside>
+
+        <main class="container">
+
+            <header class="header">
+                <h1>2.2 Convênio - Faturado</h1>
+                <span class="badge production">Em Produção</span>
+            </header>
+
+            <section class="info-grid" aria-label="Informações rápidas">
+
+                <div class="info-card">
+                    <strong>Área</strong>
+                    <span>Controladoria</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Status</strong>
+                    <span>Em Produção</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Responsável</strong>
+                    <span>Kaique Tinti</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Frequência</strong>
+                    <span>Mensal, às 05:00 / Sob demanda</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Destino</strong>
+                    <span>Power BI / CSV por e-mail</span>
+                </div>
+
+            </section>
+
+            <nav class="summary" aria-label="Sumário da página">
+                <h2>Sumário</h2>
+                <ul id="summary-list"></ul>
+            </nav>
+
+            <section class="section">
+
+                <h2 id="objetivo">Objetivo</h2>
+
+                <p>
+                    Extrair e consolidar os valores faturados
+                    dos exames por convênio, considerando
+                    o período de faturamento informado.
+                </p>
+
+                <p>
+                    A consulta disponibiliza informações
+                    de mês de faturamento, mês de solicitação,
+                    convênio, exame, setor, quantidade
+                    e valor faturado.
+                </p>
+
+                <p>
+                    Os dados permitem acompanhar a produção
+                    faturada, analisar os valores por convênio
+                    e comparar os resultados com os indicadores
+                    de previsão utilizados pela Controladoria.
+                </p>
+
+                <p>
+                    O processo permite consultas sob demanda
+                    pelo Webhook e também realiza uma extração
+                    automática mensal, gerando um arquivo CSV
+                    para envio por e-mail.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="arquitetura">Arquitetura</h2>
+
+                <h3>Consulta sob demanda</h3>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Webhook, SQL, Code, If, Respond Webhook e Power BI">
+
+                    <div class="step">WebHook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">If - Webhook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Respond WebHook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Power BI</div>
+
+                </div>
+
+                <h3>Execução mensal automática</h3>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Schedule Trigger, Code de período, SQL, Code, If, CSV e Email">
+
+                    <div class="step">Schedule Trigger</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code - Período anterior</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code - Formatação</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">If - Execução mensal</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Convert to File - CSV</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Send an Email</div>
+
+                </div>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="n8n">Fluxo n8n</h2>
+
+                <p>
+                    O workflow possui duas entradas independentes:
+                    Webhook para consultas sob demanda e
+                    Schedule Trigger para execução mensal.
+                </p>
+
+                <p>
+                    Ambas utilizam a mesma consulta SQL
+                    e o mesmo tratamento dos dados.
+                    O node If identifica a origem da execução
+                    e direciona o resultado para a resposta
+                    HTTP ou para a geração do CSV.
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Node</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configurações relevantes</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Webhook</td>
+
+                            <td>
+                                Recebe requisições para consulta
+                                de períodos específicos.
+                            </td>
+
+                            <td>
+                                Método: POST.<br>
+                                Rota: <code>/api/pb/2/2</code>.<br>
+                                Autenticação: Header Auth.<br>
+                                Credencial: Authorization BI.<br>
+                                Parâmetros:
+                                <code>dt_ini</code> e
+                                <code>dt_fin</code>.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Schedule Trigger</td>
+
+                            <td>
+                                Inicia automaticamente
+                                a execução mensal.
+                            </td>
+
+                            <td>
+                                Frequência: mensal.<br>
+                                Horário: 05:00.<br>
+                                Fuso horário: America/Sao_Paulo.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Code in JavaScript</td>
+
+                            <td>
+                                Calcula o primeiro e o último
+                                dia do mês anterior.
+                            </td>
+
+                            <td>
+                                Gera <code>body.dt_ini</code>,
+                                <code>body.dt_fin</code> e
+                                <code>referencia</code>
+                                no formato AAAA_MM.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>MySQL</td>
+
+                            <td>
+                                Consulta os exames faturados
+                                no período informado.
+                            </td>
+
+                            <td>
+                                Conexão: Banco AR SaveInCloud.<br>
+                                Filtra pela data de faturamento.<br>
+                                Relaciona faturamento, exames,
+                                pacientes, convênios e setores.<br>
+                                Calcula quantidade e valor faturado.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Code - Formatar Resultado Final</td>
+
+                            <td>
+                                Padroniza os campos retornados
+                                pela consulta SQL.
+                            </td>
+
+                            <td>
+                                Renomeia convenio para
+                                <code>co_convenio</code>.<br>
+                                Renomeia exame para
+                                <code>cd_exame</code>.<br>
+                                Converte quantidade e valor
+                                para o tipo numérico.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>If</td>
+
+                            <td>
+                                Identifica se a execução
+                                foi iniciada pelo Webhook.
+                            </td>
+
+                            <td>
+                                Condição:
+                                <code>$('Webhook - PB 2.2 Convenio - Faturado').isExecuted</code>.<br>
+                                Verdadeiro: resposta HTTP.<br>
+                                Falso: geração do CSV.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Respond to Webhook</td>
+
+                            <td>
+                                Retorna os registros processados
+                                ao sistema solicitante.
+                            </td>
+
+                            <td>
+                                Resposta em JSON.<br>
+                                Retorna todos os itens recebidos.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Convert to File</td>
+
+                            <td>
+                                Converte os registros
+                                em arquivo CSV.
+                            </td>
+
+                            <td>
+                                Nome do arquivo:
+                                <code>AAAA_MM.csv</code>.<br>
+                                Utiliza data_referencia
+                                para definir o nome.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Send an Email</td>
+
+                            <td>
+                                Envia o arquivo CSV
+                                como anexo.
+                            </td>
+
+                            <td>
+                                Destinatário:
+                                kaique.tinti@biofast.com.br.<br>
+                                Assunto:
+                                PB 2.2 Convenio - Faturado.<br>
+                                Credencial: SMTP account 2.<br>
+                                Anexo: <code>data</code>.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="sql">SQL</h2>
+
+                <p>
+                    Consulta os exames vinculados aos faturamentos
+                    registrados no banco AR, retornando quantidade
+                    e valor faturado por mês de faturamento,
+                    mês de solicitação, convênio, exame e setor.
+                </p>
+
+                <p>
+                    O período informado é aplicado ao campo
+                    <code>dt_faturamento</code> da tabela
+                    <code>faturamento</code>.
+                </p>
+
+                <div class="code-actions">
+
+                    <button type="button"
+                            data-copy-target="sql-query"
+                            data-copy-status="sql-copy-status">
+                        Copiar SQL
+                    </button>
+
+                    <span class="copy-status"
+                          id="sql-copy-status"
+                          role="status"
+                          aria-live="polite"></span>
+
+                </div>
+
+                <pre class="code"><code id="sql-query">SELECT
+    DATE_FORMAT(e.dt_faturamento,'%Y/%m') AS data_referencia,
+
+    DATE_FORMAT(a.DATAENTRADA,'%Y/%m') AS data_solicitacao,
+
+    cf.CODIGO AS convenio,
+    cf.FANTASIA AS nm_convenio,
+
+    c.pai AS exame,
+    c.nome AS nm_exame,
+
+    d.nome AS setor,
+
+    SUM(b.qexa) AS quantidade,
+
+    SUM(b.valor * b.qexa) AS valor
+
+FROM cad_fatura cf
+
+INNER JOIN cad_pac a
+    ON a.CONVENIO = cf.CODIGO
+
+INNER JOIN faturamento_exame b
+    ON b.ra = a.ra
+
+INNER JOIN cad_exame c
+    ON c.PAI = b.pai
+
+LEFT JOIN cad_setor d
+    ON d.id_setor = c.ID_SETOR
+
+INNER JOIN faturamento e
+    ON e.cd_faturamento = b.cd_faturamento
+
+WHERE e.dt_faturamento BETWEEN
+    '{{ $json.body.dt_ini }} 00:00:00'
+    AND '{{ $json.body.dt_fin }} 23:59:59'
+
+GROUP BY
+    DATE_FORMAT(e.dt_faturamento,'%Y/%m'),
+    DATE_FORMAT(a.DATAENTRADA,'%Y/%m'),
+    cf.CODIGO,
+    cf.FANTASIA,
+    c.pai,
+    c.nome,
+    d.nome;</code></pre>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="regras">Regras de negócio</h2>
+
+                <h3>Período de faturamento</h3>
+
+                <p>
+                    A consulta considera o campo
+                    <code>dt_faturamento</code>
+                    da tabela faturamento.
+                </p>
+
+                <p>
+                    O período é definido pelos parâmetros
+                    dt_ini e dt_fin, incluindo a data inicial
+                    às 00:00:00 e a data final às 23:59:59.
+                </p>
+
+                <h3>Data de solicitação</h3>
+
+                <p>
+                    Além do mês de faturamento, a consulta
+                    retorna o mês de entrada do paciente,
+                    identificado pelo campo DATAENTRADA
+                    da tabela cad_pac.
+                </p>
+
+                <p>
+                    Dessa forma, é possível analisar
+                    faturamentos realizados em determinado
+                    mês referentes a atendimentos registrados
+                    em meses anteriores.
+                </p>
+
+                <h3>Quantidade de exames</h3>
+
+                <p>
+                    A quantidade é calculada pela soma
+                    do campo QEXA da tabela
+                    faturamento_exame.
+                </p>
+
+                <h3>Valor faturado</h3>
+
+                <p>
+                    O valor faturado é calculado
+                    multiplicando o valor registrado
+                    para o exame pela quantidade
+                    correspondente.
+                </p>
+
+                <pre class="code"><code>SUM(b.valor * b.qexa) AS valor</code></pre>
+
+                <p>
+                    O resultado é consolidado conforme
+                    os agrupamentos definidos na consulta SQL.
+                </p>
+
+                <h3>Convênios considerados</h3>
+
+                <p>
+                    A consulta utiliza os convênios
+                    relacionados aos atendimentos
+                    por meio da tabela cad_fatura.
+                </p>
+
+                <p>
+                    Diferentemente do fluxo 2.1,
+                    não existe filtro pelo campo PART
+                    na consulta atual.
+                </p>
+
+                <h3>Setor técnico</h3>
+
+                <p>
+                    O setor é identificado pelo relacionamento
+                    entre cad_exame e cad_setor,
+                    utilizando o campo ID_SETOR
+                    do cadastro do exame.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="campos">Campos retornados</h2>
+
+                <p>
+                    Após o processamento pelo node Code,
+                    o resultado apresenta os seguintes campos:
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Descrição</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td><code>data_referencia</code></td>
+                            <td>
+                                Mês e ano do faturamento,
+                                no formato AAAA/MM.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>data_solicitacao</code></td>
+                            <td>
+                                Mês e ano de entrada do paciente,
+                                no formato AAAA/MM.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>co_convenio</code></td>
+                            <td>Código do convênio.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>nm_convenio</code></td>
+                            <td>Nome fantasia do convênio.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>cd_exame</code></td>
+                            <td>Código PAI do exame.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>nm_exame</code></td>
+                            <td>Descrição do exame.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>setor</code></td>
+                            <td>
+                                Nome do setor técnico
+                                associado ao exame.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>quantidade</code></td>
+                            <td>
+                                Soma do campo QEXA
+                                dos exames faturados.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>valor</code></td>
+                            <td>
+                                Valor faturado calculado
+                                pela multiplicação do valor
+                                unitário pela quantidade.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="automacao">Automação mensal</h2>
+
+                <p>
+                    O workflow possui uma execução automática
+                    mensal configurada para iniciar às 05:00.
+                </p>
+
+                <p>
+                    O node Code in JavaScript calcula
+                    o primeiro e o último dia do mês anterior,
+                    utilizando essas datas como parâmetros
+                    para a consulta SQL.
+                </p>
+
+                <h3>Exemplo de execução</h3>
+
+                <p>
+                    Para uma execução em dezembro de 2026,
+                    o período calculado será:
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Parâmetro</th>
+                            <th scope="col">Valor</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td><code>dt_ini</code></td>
+                            <td>2026-11-01</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>dt_fin</code></td>
+                            <td>2026-11-30</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>referencia</code></td>
+                            <td>2026_11</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+                <p>
+                    A referência é gerada pelo node de período,
+                    mas o nome do arquivo é definido posteriormente
+                    pelo campo data_referencia retornado
+                    pela consulta SQL.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="arquivos">Arquivos gerados</h2>
+
+                <p>
+                    Após o processamento dos dados,
+                    o node Convert to File gera
+                    um arquivo no formato CSV.
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Propriedade</th>
+                            <th scope="col">Configuração</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Formato</td>
+                            <td>CSV</td>
+                        </tr>
+
+                        <tr>
+                            <td>Nome do arquivo</td>
+                            <td><code>AAAA_MM.csv</code></td>
+                        </tr>
+
+                        <tr>
+                            <td>Exemplo</td>
+                            <td><code>2026_11.csv</code></td>
+                        </tr>
+
+                        <tr>
+                            <td>Propriedade binária</td>
+                            <td><code>data</code></td>
+                        </tr>
+
+                        <tr>
+                            <td>Envio</td>
+                            <td>E-mail com anexo</td>
+                        </tr>
+
+                        <tr>
+                            <td>Destinatário</td>
+                            <td>kaique.tinti@biofast.com.br</td>
+                        </tr>
+
+                        <tr>
+                            <td>Assunto</td>
+                            <td>PB 2.2 Convenio - Faturado</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+                <h3>Expressão do nome do arquivo</h3>
+
+                <pre class="code"><code>{{ $json.data_referencia.replace('/', '_') }}.csv</code></pre>
+
+                <p>
+                    A expressão utiliza o campo data_referencia
+                    retornado pelo node Code de formatação,
+                    substituindo a barra por underline.
+                </p>
+
+                <p>
+                    Exemplo:
+                    <code>2026/11</code> é convertido
+                    em <code>2026_11.csv</code>.
+                </p>
+
+                <p>
+                    <strong>Observação:</strong>
+                    a geração do nome depende da existência
+                    de registros com data_referencia preenchida.
+                    Não foi identificado tratamento específico
+                    para arquivos sem registros.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="troubleshooting">Troubleshooting</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Problema</th>
+                            <th scope="col">Possível causa</th>
+                            <th scope="col">Ação recomendada</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Webhook retorna erro</td>
+
+                            <td>
+                                Parâmetros ausentes,
+                                datas inválidas ou falha
+                                na autenticação.
+                            </td>
+
+                            <td>
+                                Validar dt_ini, dt_fin
+                                e o cabeçalho de autenticação.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Consulta sem resultados</td>
+
+                            <td>
+                                Não existem faturamentos
+                                correspondentes ao período.
+                            </td>
+
+                            <td>
+                                Conferir as datas e os registros
+                                da tabela faturamento.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Valor faturado divergente</td>
+
+                            <td>
+                                Diferenças no valor unitário,
+                                quantidade ou relacionamentos.
+                            </td>
+
+                            <td>
+                                Validar os campos valor e QEXA
+                                da tabela faturamento_exame.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Quantidade divergente</td>
+
+                            <td>
+                                Diferenças no campo QEXA
+                                ou nos agrupamentos utilizados.
+                            </td>
+
+                            <td>
+                                Conferir SUM(b.qexa)
+                                e os registros de faturamento.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Data de solicitação divergente</td>
+
+                            <td>
+                                O campo representa o mês
+                                de entrada do paciente,
+                                não o mês de faturamento.
+                            </td>
+
+                            <td>
+                                Conferir DATAENTRADA
+                                na tabela cad_pac.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Setor não identificado</td>
+
+                            <td>
+                                Ausência de correspondência
+                                entre cad_exame e cad_setor.
+                            </td>
+
+                            <td>
+                                Verificar ID_SETOR
+                                no cadastro do exame.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro no node SQL</td>
+
+                            <td>
+                                Falha na conexão com o banco
+                                ou alteração na estrutura
+                                das tabelas.
+                            </td>
+
+                            <td>
+                                Verificar a conexão Banco AR
+                                SaveInCloud e a consulta SQL.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro no node Code</td>
+
+                            <td>
+                                Estrutura dos registros
+                                diferente da esperada.
+                            </td>
+
+                            <td>
+                                Conferir os campos retornados
+                                pela consulta SQL.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Arquivo CSV não gerado</td>
+
+                            <td>
+                                Falha na execução anterior
+                                ou ausência de registros.
+                            </td>
+
+                            <td>
+                                Verificar a saída do node Code
+                                e o Convert to File.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Nome do arquivo incorreto</td>
+
+                            <td>
+                                Campo data_referencia ausente
+                                ou em formato inesperado.
+                            </td>
+
+                            <td>
+                                Conferir a expressão
+                                do File Name no Convert to File.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>E-mail não recebido</td>
+
+                            <td>
+                                Falha SMTP ou ausência
+                                do arquivo binário.
+                            </td>
+
+                            <td>
+                                Conferir SMTP account 2,
+                                destinatário e propriedade data.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Power BI sem atualização</td>
+
+                            <td>
+                                Falha na chamada ao Webhook
+                                ou alteração na resposta JSON.
+                            </td>
+
+                            <td>
+                                Testar o endpoint e revisar
+                                a execução no n8n.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="historico">Histórico de alterações</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Alteração</th>
+                            <th scope="col">Responsável</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>04/12/2026</td>
+
+                            <td>
+                                Documentação do workflow PB 2.2
+                                Convênio - Faturado, incluindo
+                                execução por Webhook, agendamento
+                                mensal, consulta SQL, regras
+                                de faturamento, geração de CSV
+                                e envio por e-mail.
+                            </td>
+
+                            <td>Kaique Tinti</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <footer class="footer">
+                Última atualização: <time id="updated"></time>
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="../assets/js/app.js" defer></script>
+
+</body>
+
+</html>

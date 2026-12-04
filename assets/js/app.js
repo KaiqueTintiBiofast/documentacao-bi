@@ -13,6 +13,8 @@ const workflowAreas = [
         icon: "",
         path: "Comercial/",
         workflows: [
+            { file: "2.1 Convenio - Previsão.html", title: "2.1 Convênio - Previsão" },
+            { file: "2.2 Convenio - Faturado.html", title: "2.2 Convênio - Faturado" },
             { file: "2.3-particular-recebimento-mes.html", title: "2.3 Particular - Recebimento mês" },
             { file: "2.4-novos-cpfs.html", title: "2.4 Novos CPFs" },
             { file: "2.5-medicos-demandantes.html", title: "2.5 Médicos Demandantes" },

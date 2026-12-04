@@ -9,21 +9,52 @@
 </head>
 
 <body>
+
     <div class="top-bar"></div>
+
     <div class="app-shell">
-        <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
-            <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+
+        <aside class="sidebar">
+            <a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav"
+                 aria-label="Navegação por área de negócio"
+                 data-root="../"></nav>
         </aside>
+
         <main class="container">
+
             <header class="header">
-                <h1>2.5 Médicos Demandantes</h1><span class="badge production">Em Produção</span>
+                <h1>2.5 Médicos Demandantes</h1>
+                <span class="badge production">Em Produção</span>
             </header>
+
             <section class="info-grid" aria-label="Informações rápidas">
-                <div class="info-card"><strong>Área</strong><span>Comercial</span></div>
-                <div class="info-card"><strong>Origem histórica</strong><span>Antigo 4.2</span></div>
-                <div class="info-card"><strong>Status</strong><span>Em Produção</span></div>
-                <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
-                <div class="info-card"><strong>Frequência / destino</strong><span>Power BI</span></div>
+
+                <div class="info-card">
+                    <strong>Área</strong>
+                    <span>Comercial</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Origem histórica</strong>
+                    <span>Antigo 4.2</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Status</strong>
+                    <span>Em Produção</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Responsável</strong>
+                    <span>Kaique Tinti</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Frequência / destino</strong>
+                    <span>Mensal / Power BI e CSV por e-mail</span>
+                </div>
+
             </section>
 
             <nav class="summary" aria-label="Sumário da página">
@@ -32,29 +63,109 @@
             </nav>
 
             <section class="section">
+
                 <h2 id="objetivo">Objetivo</h2>
+
                 <p>
-                    Consolidar a produção de exames por médico solicitante, convênio e unidade, disponibilizando
-                    indicadores de quantidade de exames e pacientes para consumo no Power BI.
+                    Consolidar a produção de exames por médico solicitante,
+                    convênio e unidade, disponibilizando indicadores de
+                    quantidade de exames e pacientes distintos para
+                    acompanhamento no Power BI.
                 </p>
+
+                <p>
+                    O processo permite consultar períodos específicos
+                    por meio de um Webhook e também realiza uma
+                    extração mensal automática, considerando o mês
+                    anterior completo.
+                </p>
+
+                <p>
+                    Na execução mensal, os resultados são convertidos
+                    em arquivo CSV e encaminhados por e-mail para
+                    disponibilização da base histórica.
+                </p>
+
             </section>
 
             <section class="section">
+
                 <h2 id="arquitetura">Arquitetura</h2>
-                <div class="flow flow-vertical" role="img" aria-label="WebHook, SQL, Code, Respond WebHook e Power BI">
-                    <div class="step">WebHook</div><span class="arrow" aria-hidden="true">↓</span>
-                    <div class="step">SQL</div><span class="arrow" aria-hidden="true">↓</span>
-                    <div class="step">Code</div><span class="arrow" aria-hidden="true">↓</span>
-                    <div class="step">Respond WebHook</div><span class="arrow" aria-hidden="true">↓</span>
+
+                <h3>Consulta sob demanda</h3>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Webhook, SQL, Code, If, Respond Webhook e Power BI">
+
+                    <div class="step">WebHook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">If - Webhook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Respond WebHook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
                     <div class="step">Power BI</div>
+
                 </div>
+
+                <h3>Execução mensal automática</h3>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Schedule Trigger, Code de período, SQL, Code, If, Convert to File e Email">
+
+                    <div class="step">Schedule Trigger</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code - Período anterior</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code - Formatação</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">If - Execução mensal</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Convert to File - CSV</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Send an Email</div>
+
+                </div>
+
             </section>
 
             <section class="section">
+
                 <h2 id="n8n">Fluxo n8n</h2>
-                <p>Nodes documentados para extração e disponibilização dos dados de Novos CPFs para consumo pelo Power
-                    BI.</p>
+
+                <p>
+                    O workflow possui duas entradas independentes:
+                    Webhook para consultas sob demanda e Schedule Trigger
+                    para execução automática mensal.
+                </p>
+
+                <p>
+                    Ambas utilizam a mesma consulta SQL e o mesmo
+                    tratamento dos dados. O node If identifica a origem
+                    da execução e direciona o resultado para a
+                    resposta HTTP ou para a geração do arquivo CSV.
+                </p>
+
                 <table>
+
                     <thead>
                         <tr>
                             <th scope="col">Node</th>
@@ -62,47 +173,196 @@
                             <th scope="col">Configurações relevantes</th>
                         </tr>
                     </thead>
+
                     <tbody>
+
                         <tr>
                             <td>Webhook</td>
-                            <td>Recebe a requisição do Power BI contendo o período de consulta.</td>
-                            <td>Parâmetros esperados: dt_ini e dt_fin. Método e URL configurados no n8n.</td>
+
+                            <td>
+                                Recebe requisições para consulta
+                                de períodos específicos.
+                            </td>
+
+                            <td>
+                                Método: POST.<br>
+                                Rota: <code>/api/pb/2/5</code>.<br>
+                                Autenticação: Header Auth.<br>
+                                Credencial: Authorization BI.<br>
+                                Parâmetros: <code>dt_ini</code> e
+                                <code>dt_fin</code>.
+                            </td>
                         </tr>
+
+                        <tr>
+                            <td>Schedule Trigger</td>
+
+                            <td>
+                                Inicia automaticamente a execução
+                                mensal do workflow.
+                            </td>
+
+                            <td>
+                                Frequência: mensal.<br>
+                                Horário: 05:00.<br>
+                                Fuso horário: America/Sao_Paulo.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Code in JavaScript</td>
+
+                            <td>
+                                Calcula o período completo
+                                do mês anterior.
+                            </td>
+
+                            <td>
+                                Gera <code>body.dt_ini</code>,
+                                <code>body.dt_fin</code> e
+                                <code>referencia</code> no formato
+                                <code>AAAA_MM</code>.
+                            </td>
+                        </tr>
+
                         <tr>
                             <td>SQL</td>
-                            <td>Consulta os pacientes classificados como novos CPFs no período informado.</td>
-                            <td>Considera apenas unidades entre 100 e 120; exclui registros com cd_crmedico = 2.</td>
+
+                            <td>
+                                Consulta a produção de exames
+                                por médico solicitante,
+                                convênio e unidade.
+                            </td>
+
+                            <td>
+                                Conexão: Banco AR SaveInCloud.<br>
+                                Considera unidades de 100 a 120.<br>
+                                Exclui médicos com
+                                <code>cd_crmedico = 2</code>.<br>
+                                Agrupa por mês, unidade,
+                                convênio e médico.
+                            </td>
                         </tr>
+
                         <tr>
-                            <td>Code</td>
-                            <td>Realiza tratamento e padronização dos dados retornados pela consulta.</td>
-                            <td>Ajusta estrutura da resposta e prepara os registros para consumo pelo Power BI. Regras
-                                específicas documentadas no código do workflow.</td>
+                            <td>Code - Formatar Resultado Final</td>
+
+                            <td>
+                                Organiza os campos retornados
+                                pela consulta SQL.
+                            </td>
+
+                            <td>
+                                Mantém os nove campos definidos
+                                para consumo pelo Power BI
+                                e geração do CSV.
+                            </td>
                         </tr>
+
                         <tr>
-                            <td>Respond to</td>
-                            <td>Retorna os dados processados ao sistema solicitante.</td>
-                            <td>Entrega o resultado em formato JSON para atualização da base analítica utilizada pelo
-                                Power BI.</td>
+                            <td>If</td>
+
+                            <td>
+                                Identifica se a execução
+                                foi iniciada pelo Webhook.
+                            </td>
+
+                            <td>
+                                Condição:
+                                <code>$('Webhook - PB 2.5 Médicos Demandantes').isExecuted</code>.<br>
+                                Verdadeiro: resposta HTTP.<br>
+                                Falso: geração do CSV.
+                            </td>
                         </tr>
+
+                        <tr>
+                            <td>Respond to Webhook</td>
+
+                            <td>
+                                Retorna os registros processados
+                                para a requisição HTTP.
+                            </td>
+
+                            <td>
+                                Resposta em JSON.<br>
+                                Retorna todos os itens recebidos.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Convert to File</td>
+
+                            <td>
+                                Converte os registros
+                                em arquivo CSV.
+                            </td>
+
+                            <td>
+                                Nome configurado:
+                                <code>{{ $json.data_referencia.replace('/', '') }}.csv</code>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Send an Email</td>
+
+                            <td>
+                                Envia o arquivo CSV
+                                gerado automaticamente.
+                            </td>
+
+                            <td>
+                                Destinatário: kaique.tinti@biofast.com.br.<br>
+                                Assunto: PB 2.5 Médicos Demandantes.<br>
+                                Anexo: propriedade binária
+                                <code>data</code>.
+                            </td>
+                        </tr>
+
                     </tbody>
+
                 </table>
+
             </section>
 
             <section class="section">
+
                 <h2 id="sql">SQL</h2>
-                <p>Retorna a quantidade de exames e de pacientes distintos por mês, convênio, unidade, CRM e exame.</p>
+
+                <p>
+                    Retorna a quantidade de exames e de atendimentos
+                    distintos por mês, convênio, unidade e médico
+                    solicitante.
+                </p>
+
+                <p>
+                    A consulta considera a data de entrada do paciente,
+                    limita as unidades ao intervalo de 100 a 120
+                    e desconsidera os registros médicos com
+                    código 2.
+                </p>
+
                 <div class="code-actions">
-                    <button type="button" data-copy-target="sql-query" data-copy-status="sql-copy-status">Copiar
-                        SQL</button>
-                    <span class="copy-status" id="sql-copy-status" role="status" aria-live="polite"></span>
+
+                    <button type="button"
+                            data-copy-target="sql-query"
+                            data-copy-status="sql-copy-status">
+                        Copiar SQL
+                    </button>
+
+                    <span class="copy-status"
+                          id="sql-copy-status"
+                          role="status"
+                          aria-live="polite"></span>
+
                 </div>
-                <pre class="code"><code id="sql-query">SELECT 
+
+                <pre class="code"><code id="sql-query">SELECT
   DATE_FORMAT(a.DATAENTRADA,'%Y/%m') AS data_referencia,
   a.CONVENIO AS cod_convenio,
   a.NOMECON AS convenio,
   a.COLETA AS cod_posto,
-  cp.nome  AS unidade,
+  cp.nome AS unidade,
   d.nome AS solicitante,
   CONCAT(d.TIPO, ':', d.CRM) AS conselho,
 
@@ -115,21 +375,22 @@ INNER JOIN exames b
   ON b.RA = a.RA
 
 INNER JOIN rel_examedico c
-  ON c.ra  = b.RA
+  ON c.ra = b.RA
  AND c.pai = b.MNEUMONICO
 
 INNER JOIN crmedico d
   ON d.TIPO = c.tipo
- AND d.CRM  = c.crm
- AND d.cd_crmedico <> 2
+ AND d.CRM = c.crm
+ AND d.cd_crmedico &lt;&gt; 2
 
 INNER JOIN cad_posto cp
   ON cp.POSTO = a.COLETA
 
-WHERE a.DATAENTRADA BETWEEN'{{ $json.body.dt_ini }} 00:00:00' AND '{{ $json.body.dt_fin }} 23:59:59'  
-  
-  AND a.COLETA BETWEEN '100' AND '120'
+WHERE a.DATAENTRADA BETWEEN
+  '{{ $json.body.dt_ini }} 00:00:00'
+  AND '{{ $json.body.dt_fin }} 23:59:59'
 
+  AND a.COLETA BETWEEN '100' AND '120'
 
 GROUP BY
   DATE_FORMAT(a.DATAENTRADA,'%Y/%m'),
@@ -137,66 +398,180 @@ GROUP BY
   cp.nome,
   d.nome,
   d.tipo,
-  a.CONVENIO ,
-  a.NOMECON ,
+  a.CONVENIO,
+  a.NOMECON,
   d.crm;</code></pre>
+
             </section>
 
             <section class="section">
+
                 <h2 id="campos">Campos retornados</h2>
 
                 <table>
+
                     <thead>
                         <tr>
                             <th scope="col">Campo</th>
                             <th scope="col">Descrição</th>
                         </tr>
                     </thead>
+
                     <tbody>
+
                         <tr>
                             <td><code>data_referencia</code></td>
-                            <td>Mês de referência dos atendimentos no formato YYYY/MM.</td>
+                            <td>
+                                Mês e ano da entrada do paciente,
+                                no formato AAAA/MM.
+                            </td>
                         </tr>
+
                         <tr>
                             <td><code>cod_convenio</code></td>
                             <td>Código do convênio.</td>
                         </tr>
+
                         <tr>
                             <td><code>convenio</code></td>
                             <td>Nome do convênio.</td>
                         </tr>
+
                         <tr>
                             <td><code>cod_posto</code></td>
                             <td>Código da unidade de coleta.</td>
                         </tr>
+
                         <tr>
                             <td><code>unidade</code></td>
                             <td>Nome da unidade de atendimento.</td>
                         </tr>
+
                         <tr>
                             <td><code>solicitante</code></td>
                             <td>Nome do médico solicitante.</td>
                         </tr>
+
                         <tr>
                             <td><code>conselho</code></td>
-                            <td>Identificação do médico no formato TIPO:CRM.</td>
+                            <td>
+                                Identificação do médico no formato
+                                TIPO:CRM.
+                            </td>
                         </tr>
+
                         <tr>
                             <td><code>qtd_exames</code></td>
-                            <td>Quantidade total de exames realizados no agrupamento.</td>
+                            <td>
+                                Soma do campo QEXA dos exames
+                                associados ao agrupamento.
+                            </td>
                         </tr>
+
                         <tr>
                             <td><code>qtd_pacientes</code></td>
-                            <td>Quantidade de pacientes distintos atendidos no agrupamento.</td>
+                            <td>
+                                Quantidade de RAs distintos
+                                identificados no agrupamento.
+                            </td>
                         </tr>
+
                     </tbody>
+
                 </table>
+
             </section>
 
             <section class="section">
+
+                <h2 id="automacao">Automação mensal</h2>
+
+                <p>
+                    O workflow possui uma execução automática mensal
+                    configurada para iniciar às 05:00.
+                </p>
+
+                <p>
+                    O node Code in JavaScript calcula o primeiro
+                    e o último dia do mês anterior, utilizando
+                    essas datas como parâmetros da consulta SQL.
+                </p>
+
+                <h3>Exemplo de período</h3>
+
+                <p>
+                    Para uma execução realizada em dezembro de 2026,
+                    o período calculado será:
+                </p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Parâmetro</th>
+                            <th scope="col">Valor</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td><code>dt_ini</code></td>
+                            <td>2026-11-01</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>dt_fin</code></td>
+                            <td>2026-11-30</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>referencia</code></td>
+                            <td>2026_11</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>Geração do arquivo</h3>
+
+                <p>
+                    Após a execução da consulta, os registros
+                    são enviados ao node Convert to File,
+                    responsável pela criação do arquivo CSV.
+                </p>
+
+                <p>
+                    O nome do arquivo é definido a partir do campo
+                    <code>data_referencia</code> do registro recebido,
+                    removendo a barra entre ano e mês.
+                </p>
+
+                <p>
+                    Exemplo: <code>202611.csv</code>.
+                </p>
+
+                <p>
+                    O arquivo é enviado por e-mail para
+                    <code>kaique.tinti@biofast.com.br</code>,
+                    utilizando o assunto
+                    <strong>PB 2.5 Médicos Demandantes</strong>.
+                </p>
+
+                <p>
+                    <strong>Observação:</strong>
+                    o node responsável pelo cálculo do período
+                    também gera a referência no formato
+                    <code>AAAA_MM</code>, mas essa referência
+                    não é utilizada diretamente na configuração
+                    atual do nome do arquivo.
+                </p>
+
+            </section>
+
+            <section class="section">
+
                 <h2 id="troubleshooting">Troubleshooting</h2>
 
                 <table>
+
                     <thead>
                         <tr>
                             <th scope="col">Problema</th>
@@ -204,44 +579,168 @@ GROUP BY
                             <th scope="col">Ação recomendada</th>
                         </tr>
                     </thead>
+
                     <tbody>
+
+                        <tr>
+                            <td>Webhook retorna erro</td>
+
+                            <td>
+                                Parâmetros ausentes, inválidos
+                                ou falha na autenticação.
+                            </td>
+
+                            <td>
+                                Validar <code>dt_ini</code>,
+                                <code>dt_fin</code> e o cabeçalho
+                                de autenticação.
+                            </td>
+                        </tr>
+
                         <tr>
                             <td>Consulta sem resultados</td>
-                            <td>Não existem exames para o período informado.</td>
-                            <td>Validar as datas enviadas ao Webhook e executar a query diretamente no banco.</td>
+
+                            <td>
+                                Não existem registros correspondentes
+                                ao período e aos filtros aplicados.
+                            </td>
+
+                            <td>
+                                Conferir as datas e executar
+                                a consulta diretamente no banco.
+                            </td>
                         </tr>
+
                         <tr>
                             <td>Quantidade de exames divergente</td>
-                            <td>Alterações nas regras de agrupamento ou exclusões de registros médicos.</td>
-                            <td>Validar os agrupamentos e o filtro de <code>cd_crmedico &lt;&gt; 2</code>.</td>
+
+                            <td>
+                                Diferenças no campo QEXA,
+                                nos relacionamentos ou
+                                nos critérios de agrupamento.
+                            </td>
+
+                            <td>
+                                Validar a soma de QEXA
+                                e os relacionamentos entre
+                                exames e rel_examedico.
+                            </td>
                         </tr>
+
                         <tr>
                             <td>Quantidade de pacientes divergente</td>
-                            <td>Diferença na contagem de pacientes distintos.</td>
-                            <td>Conferir o cálculo realizado através de <code>COUNT(DISTINCT RA)</code>.</td>
+
+                            <td>
+                                Contagem realizada por RA distinto,
+                                e não necessariamente por CPF.
+                            </td>
+
+                            <td>
+                                Conferir o cálculo
+                                <code>COUNT(DISTINCT b.RA)</code>.
+                            </td>
                         </tr>
+
                         <tr>
-                            <td>Erro no nó SQL</td>
-                            <td>Falha de conexão ou alteração na estrutura das tabelas.</td>
-                            <td>Verificar conexão, permissões e estrutura do banco de dados.</td>
+                            <td>Erro no node SQL</td>
+
+                            <td>
+                                Falha de conexão ou alteração
+                                na estrutura das tabelas.
+                            </td>
+
+                            <td>
+                                Verificar a conexão Banco AR
+                                SaveInCloud e a consulta SQL.
+                            </td>
                         </tr>
+
                         <tr>
-                            <td>Erro no nó Code</td>
-                            <td>Estrutura dos dados retornados diferente da esperada.</td>
-                            <td>Validar o JSON recebido do nó SQL.</td>
+                            <td>Erro no node Code</td>
+
+                            <td>
+                                Estrutura dos dados diferente
+                                da esperada.
+                            </td>
+
+                            <td>
+                                Conferir os campos retornados
+                                pelo node SQL.
+                            </td>
                         </tr>
+
+                        <tr>
+                            <td>Arquivo CSV não gerado</td>
+
+                            <td>
+                                Falha no Convert to File,
+                                ausência de registros ou
+                                problema na expressão do nome.
+                            </td>
+
+                            <td>
+                                Verificar a saída do node Code,
+                                o campo data_referencia e
+                                a execução do Convert to File.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Arquivo com nome incorreto</td>
+
+                            <td>
+                                A configuração utiliza
+                                data_referencia sem a barra,
+                                em vez da referência AAAA_MM.
+                            </td>
+
+                            <td>
+                                Conferir a expressão de fileName
+                                no node Convert to File.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>E-mail não recebido</td>
+
+                            <td>
+                                Falha no SMTP, ausência do
+                                anexo ou erro na execução.
+                            </td>
+
+                            <td>
+                                Conferir o node Send an Email,
+                                a credencial SMTP account 2
+                                e a propriedade binária data.
+                            </td>
+                        </tr>
+
                         <tr>
                             <td>Power BI sem atualização</td>
-                            <td>Falha na execução do workflow ou erro na chamada do Webhook.</td>
-                            <td>Executar testes manuais no endpoint e revisar os logs do n8n.</td>
+
+                            <td>
+                                Falha na chamada ao Webhook
+                                ou na resposta JSON.
+                            </td>
+
+                            <td>
+                                Testar o endpoint e revisar
+                                a execução no n8n.
+                            </td>
                         </tr>
+
                     </tbody>
+
                 </table>
+
             </section>
 
             <section class="section">
+
                 <h2 id="historico">Histórico de alterações</h2>
+
                 <table>
+
                     <thead>
                         <tr>
                             <th scope="col">Data</th>
@@ -249,21 +748,50 @@ GROUP BY
                             <th scope="col">Responsável</th>
                         </tr>
                     </thead>
+
                     <tbody>
+
                         <tr>
                             <td>08/10/2026</td>
-                            <td>Consolidação da documentação do processo em uma única página; configurações não
-                                verificadas identificadas para validação.</td>
+
+                            <td>
+                                Consolidação inicial da documentação
+                                do processo em uma única página.
+                            </td>
+
                             <td>Kaique Tinti</td>
                         </tr>
+
+                        <tr>
+                            <td>04/12/2026</td>
+
+                            <td>
+                                Atualização da documentação conforme
+                                o workflow atual, incluindo execução
+                                mensal automática, geração de CSV,
+                                envio por e-mail e separação entre
+                                execução por Webhook e Schedule Trigger.
+                            </td>
+
+                            <td>Kaique Tinti</td>
+                        </tr>
+
                     </tbody>
+
                 </table>
+
             </section>
 
-            <footer class="footer">Última atualização: <time id="updated"></time></footer>
+            <footer class="footer">
+                Última atualização: <time id="updated"></time>
+            </footer>
+
         </main>
+
     </div>
+
     <script src="../assets/js/app.js" defer></script>
+
 </body>
 
 </html>

@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.1 Convênio - Previsão</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body>
+
+    <div class="top-bar"></div>
+
+    <div class="app-shell">
+
+        <aside class="sidebar">
+            <a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav"
+                 aria-label="Navegação por área de negócio"
+                 data-root="../"></nav>
+        </aside>
+
+        <main class="container">
+
+            <header class="header">
+                <h1>2.1 Convênio - Previsão</h1>
+                <span class="badge production">Em Produção</span>
+            </header>
+
+            <section class="info-grid" aria-label="Informações rápidas">
+
+                <div class="info-card">
+                    <strong>Área</strong>
+                    <span>Controladoria</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Status</strong>
+                    <span>Em Produção</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Responsável</strong>
+                    <span>Kaique Tinti</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Frequência</strong>
+                    <span>Mensal, às 05:00 / Sob demanda</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Destino</strong>
+                    <span>Power BI / CSV por e-mail</span>
+                </div>
+
+            </section>
+
+            <nav class="summary" aria-label="Sumário da página">
+                <h2>Sumário</h2>
+                <ul id="summary-list"></ul>
+            </nav>
+
+            <section class="section">
+
+                <h2 id="objetivo">Objetivo</h2>
+
+                <p>
+                    Extrair e consolidar a previsão de valores
+                    de exames realizados por convênio, considerando
+                    o período selecionado e as regras de precificação
+                    cadastradas no sistema AR.
+                </p>
+
+                <p>
+                    A consulta apresenta informações de convênio,
+                    exame, setor, quantidade e valor previsto,
+                    permitindo análises financeiras e operacionais
+                    no Power BI.
+                </p>
+
+                <p>
+                    O processo permite consultas sob demanda por
+                    meio de Webhook e também realiza uma extração
+                    automática mensal, considerando o mês anterior
+                    completo.
+                </p>
+
+                <p>
+                    Na execução mensal, os resultados são convertidos
+                    em arquivo CSV e encaminhados por e-mail.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="arquitetura">Arquitetura</h2>
+
+                <h3>Consulta sob demanda</h3>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Webhook, SQL, Code, If, Respond Webhook e Power BI">
+
+                    <div class="step">WebHook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">If - Webhook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Respond WebHook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Power BI</div>
+
+                </div>
+
+                <h3>Execução mensal automática</h3>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Schedule Trigger, Code de período, SQL, Code, If, CSV e Email">
+
+                    <div class="step">Schedule Trigger</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code - Período anterior</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code - Formatação</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">If - Execução mensal</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Convert to File - CSV</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Send an Email</div>
+
+                </div>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="n8n">Fluxo n8n</h2>
+
+                <p>
+                    O workflow possui duas entradas independentes:
+                    Webhook para consultas sob demanda e Schedule Trigger
+                    para execução automática mensal.
+                </p>
+
+                <p>
+                    Ambas utilizam a mesma consulta SQL e o mesmo
+                    tratamento dos registros. O node If identifica
+                    a origem da execução e direciona o resultado
+                    para a resposta HTTP ou para a geração do CSV.
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Node</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configurações relevantes</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Webhook</td>
+
+                            <td>
+                                Recebe requisições para consulta
+                                de períodos específicos.
+                            </td>
+
+                            <td>
+                                Método: POST.<br>
+                                Rota: <code>/api/pb/2/1</code>.<br>
+                                Autenticação: Header Auth.<br>
+                                Credencial: Authorization BI.<br>
+                                Parâmetros:
+                                <code>dt_ini</code> e
+                                <code>dt_fin</code>.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Schedule Trigger</td>
+
+                            <td>
+                                Inicia automaticamente a execução
+                                mensal do workflow.
+                            </td>
+
+                            <td>
+                                Frequência: mensal.<br>
+                                Horário: 05:00.<br>
+                                Fuso horário: America/Sao_Paulo.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Code in JavaScript</td>
+
+                            <td>
+                                Calcula o primeiro e o último
+                                dia do mês anterior.
+                            </td>
+
+                            <td>
+                                Gera <code>body.dt_ini</code>,
+                                <code>body.dt_fin</code> e
+                                <code>referencia</code> no formato
+                                <code>AAAA_MM</code>.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>MySQL</td>
+
+                            <td>
+                                Consulta os exames e calcula
+                                os valores previstos conforme
+                                as regras de precificação
+                                dos convênios.
+                            </td>
+
+                            <td>
+                                Filtra pela data de entrada
+                                do paciente.<br>
+                                Exclui exames com status B.<br>
+                                Considera NFAT igual a 0.<br>
+                                Considera convênios com PART igual a 0.<br>
+                                Agrupa por mês, convênio,
+                                exame e setor.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Code - Formatar Resultado Final</td>
+
+                            <td>
+                                Padroniza os campos retornados
+                                pela consulta SQL.
+                            </td>
+
+                            <td>
+                                Renomeia data_referencia
+                                para referencia.<br>
+                                Converte quantidade e valor
+                                para o tipo numérico.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>If</td>
+
+                            <td>
+                                Identifica se a execução
+                                foi iniciada pelo Webhook.
+                            </td>
+
+                            <td>
+                                Condição:
+                                <code>$('Webhook - PB 2.1 Convenio - Previsão').isExecuted</code>.<br>
+                                Verdadeiro: resposta HTTP.<br>
+                                Falso: geração do CSV.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Respond to Webhook</td>
+
+                            <td>
+                                Retorna os registros processados
+                                para a requisição HTTP.
+                            </td>
+
+                            <td>
+                                Resposta em JSON.<br>
+                                Retorna todos os itens recebidos.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Convert to File</td>
+
+                            <td>
+                                Converte os registros
+                                em arquivo CSV.
+                            </td>
+
+                            <td>
+                                Nome do arquivo:
+                                <code>AAAA_MM.csv</code>.<br>
+                                Utiliza o campo referencia
+                                para definir o nome.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Send an Email</td>
+
+                            <td>
+                                Envia o arquivo CSV
+                                gerado automaticamente.
+                            </td>
+
+                            <td>
+                                Destinatário:
+                                kaique.tinti@biofast.com.br.<br>
+                                Assunto:
+                                PB 2.1 - Convênio - Previsão.<br>
+                                Credencial: SMTP account 2.<br>
+                                Anexo: <code>data</code>.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="sql">SQL</h2>
+
+                <p>
+                    Consulta os exames vinculados aos convênios
+                    e calcula a quantidade e o valor previsto
+                    de acordo com os preços e coeficientes
+                    cadastrados no banco AR.
+                </p>
+
+                <p>
+                    O cálculo considera os valores disponíveis
+                    na tabela de preços dos convênios e nas
+                    referências de CH e custo, utilizando
+                    as configurações vigentes na data do atendimento.
+                </p>
+
+                <div class="code-actions">
+
+                    <button type="button"
+                            data-copy-target="sql-query"
+                            data-copy-status="sql-copy-status">
+                        Copiar SQL
+                    </button>
+
+                    <span class="copy-status"
+                          id="sql-copy-status"
+                          role="status"
+                          aria-live="polite"></span>
+
+                </div>
+
+                <pre class="code"><code id="sql-query">SELECT
+    DATE_FORMAT(a.DATAENTRADA,'%Y/%m') AS data_referencia,
+
+    cf.CODIGO AS convenio,
+    cf.FANTASIA AS nm_convenio,
+
+    c.MNEUMONICO AS exame,
+    c.EXAME AS nm_exame,
+
+    e.nome AS setor,
+
+    SUM(b.qexa) AS quantidade,
+
+    CASE
+        WHEN f.vch IS NOT NULL THEN
+            SUM(
+                ROUND(
+                    (
+                        (f.vch * c.QTDACH)
+                        +
+                        (f.custo * c.custo)
+                    ) * b.qexa,
+                    2
+                )
+            )
+        ELSE
+            SUM(
+                (
+                    ROUND(
+                        (g.vch * c.QTDACH)
+                        +
+                        (g.custo * c.custo),
+                        2
+                    )
+                ) * b.qexa
+            )
+    END AS valor
+
+FROM cad_fatura cf
+
+INNER JOIN cad_pac a USE INDEX(I_CAD_PAC6)
+    ON a.CONVENIO = cf.CODIGO
+
+INNER JOIN exames b
+    ON b.RA = a.RA
+   AND b.status NOT IN ('B')
+   AND b.NFAT = '0'
+
+INNER JOIN tb_preco_convenio c
+    ON c.CONVENIO = a.CONVENIO
+   AND c.MNEUMONICO = b.MNEUMONICO
+
+INNER JOIN cad_exame d
+    ON d.PAI = c.MNEUMONICO
+
+LEFT JOIN cad_setor e
+    ON e.id_setor = d.ID_SETOR
+
+LEFT JOIN vw_vch f
+    ON f.cod = a.CONVENIO
+   AND a.DATAENTRADA BETWEEN f.dt_ini AND f.dt_fin
+   AND c.CODAMB LIKE CONCAT(f.amb, '%')
+   AND f.amb &lt;&gt; '0'
+
+LEFT JOIN vw_vch g
+    ON g.cod = a.CONVENIO
+   AND a.DATAENTRADA BETWEEN g.dt_ini AND g.dt_fin
+   AND g.amb = '0'
+
+WHERE a.DATAENTRADA >=
+    '{{ $json.body.dt_ini }} 00:00:00'
+
+  AND a.DATAENTRADA &lt; DATE_ADD(
+        '{{ $json.body.dt_fin }}',
+        INTERVAL 1 DAY
+    )
+
+  AND cf.PART = '0'
+
+GROUP BY
+    DATE_FORMAT(a.DATAENTRADA, '%Y/%m'),
+    cf.CODIGO,
+    cf.FANTASIA,
+    c.MNEUMONICO,
+    c.EXAME,
+    e.nome
+
+ORDER BY
+    data_referencia,
+    nm_convenio,
+    nm_exame;</code></pre>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="regras">Regras de negócio</h2>
+
+                <h3>Período de referência</h3>
+
+                <p>
+                    A consulta utiliza o campo DATAENTRADA
+                    da tabela cad_pac.
+                </p>
+
+                <p>
+                    O filtro considera a data inicial às
+                    00:00:00 e todos os registros anteriores
+                    ao início do dia seguinte à data final.
+                </p>
+
+                <h3>Convênios considerados</h3>
+
+                <p>
+                    São considerados apenas os convênios
+                    cujo campo PART possui valor igual a 0.
+                </p>
+
+                <h3>Exames considerados</h3>
+
+                <p>
+                    A consulta exclui os exames com status B
+                    e considera somente os registros
+                    com NFAT igual a 0.
+                </p>
+
+                <h3>Quantidade de exames</h3>
+
+                <p>
+                    A quantidade é calculada pela soma
+                    do campo QEXA da tabela exames.
+                </p>
+
+                <h3>Cálculo do valor previsto</h3>
+
+                <p>
+                    O valor é calculado utilizando os coeficientes
+                    cadastrados para cada exame e convênio.
+                </p>
+
+                <p>
+                    Quando existe uma referência específica
+                    de VCH na view vw_vch, a consulta utiliza
+                    os valores correspondentes.
+                </p>
+
+                <p>
+                    Caso contrário, utiliza a referência
+                    geral identificada pelo código AMB igual a 0.
+                </p>
+
+                <p>
+                    O resultado é multiplicado pela quantidade
+                    de exames e consolidado conforme
+                    os agrupamentos definidos no SQL.
+                </p>
+
+                <h3>Setor técnico</h3>
+
+                <p>
+                    O setor é identificado pelo relacionamento
+                    entre cad_exame e cad_setor,
+                    utilizando o campo ID_SETOR
+                    do cadastro do exame.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="campos">Campos retornados</h2>
+
+                <p>
+                    Após o processamento pelo node Code,
+                    o resultado apresenta os seguintes campos:
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Descrição</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td><code>referencia</code></td>
+                            <td>
+                                Mês e ano do atendimento,
+                                no formato AAAA/MM.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>convenio</code></td>
+                            <td>Código do convênio.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>nm_convenio</code></td>
+                            <td>Nome fantasia do convênio.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>exame</code></td>
+                            <td>Código mnemônico do exame.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>nm_exame</code></td>
+                            <td>Descrição do exame.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>setor</code></td>
+                            <td>
+                                Nome do setor técnico
+                                associado ao exame.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>quantidade</code></td>
+                            <td>
+                                Soma do campo QEXA
+                                dos exames considerados.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>valor</code></td>
+                            <td>
+                                Valor previsto calculado
+                                conforme os coeficientes
+                                e preços do convênio.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="automacao">Automação mensal</h2>
+
+                <p>
+                    O workflow possui uma execução automática
+                    mensal configurada para iniciar às 05:00.
+                </p>
+
+                <p>
+                    O node Code in JavaScript calcula
+                    o primeiro e o último dia do mês anterior,
+                    utilizando essas datas como parâmetros
+                    para a consulta SQL.
+                </p>
+
+                <h3>Exemplo de execução</h3>
+
+                <p>
+                    Para uma execução em dezembro de 2026,
+                    o período calculado será:
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Parâmetro</th>
+                            <th scope="col">Valor</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td><code>dt_ini</code></td>
+                            <td>2026-11-01</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>dt_fin</code></td>
+                            <td>2026-11-30</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>referencia</code></td>
+                            <td>2026_11</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="arquivos">Arquivos gerados</h2>
+
+                <p>
+                    Após o processamento da consulta,
+                    o node Convert to File gera um
+                    arquivo no formato CSV.
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Propriedade</th>
+                            <th scope="col">Configuração</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Formato</td>
+                            <td>CSV</td>
+                        </tr>
+
+                        <tr>
+                            <td>Nome do arquivo</td>
+                            <td><code>AAAA_MM.csv</code></td>
+                        </tr>
+
+                        <tr>
+                            <td>Exemplo</td>
+                            <td><code>2026_11.csv</code></td>
+                        </tr>
+
+                        <tr>
+                            <td>Propriedade binária</td>
+                            <td><code>data</code></td>
+                        </tr>
+
+                        <tr>
+                            <td>Envio</td>
+                            <td>E-mail com anexo</td>
+                        </tr>
+
+                        <tr>
+                            <td>Destinatário</td>
+                            <td>kaique.tinti@biofast.com.br</td>
+                        </tr>
+
+                        <tr>
+                            <td>Assunto</td>
+                            <td>PB 2.1 - Convênio - Previsão</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+                <h3>Expressão do nome do arquivo</h3>
+
+                <pre class="code"><code>{{ $json.referencia.replace('/', '_') }}.csv</code></pre>
+
+                <p>
+                    A expressão utiliza o campo referencia
+                    retornado pelo node Code de formatação,
+                    substituindo a barra por underline.
+                </p>
+
+                <p>
+                    Exemplo:
+                    <code>2026/11</code> é convertido
+                    em <code>2026_11.csv</code>.
+                </p>
+
+                <p>
+                    <strong>Observação:</strong>
+                    o nome depende da existência de registros
+                    com referencia preenchida. A rotina não
+                    possui tratamento específico documentado
+                    para a geração de um CSV vazio.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="troubleshooting">Troubleshooting</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Problema</th>
+                            <th scope="col">Possível causa</th>
+                            <th scope="col">Ação recomendada</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Webhook retorna erro</td>
+
+                            <td>
+                                Parâmetros ausentes,
+                                datas inválidas ou falha
+                                na autenticação.
+                            </td>
+
+                            <td>
+                                Validar dt_ini, dt_fin
+                                e o cabeçalho de autenticação.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Consulta sem resultados</td>
+
+                            <td>
+                                Ausência de registros para
+                                o período ou filtros utilizados.
+                            </td>
+
+                            <td>
+                                Conferir o período,
+                                os status dos exames,
+                                NFAT e o filtro PART.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Valor previsto divergente</td>
+
+                            <td>
+                                Diferenças nas tabelas de preços,
+                                coeficientes ou referências VCH.
+                            </td>
+
+                            <td>
+                                Validar tb_preco_convenio,
+                                vw_vch e as regras de cálculo.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Quantidade divergente</td>
+
+                            <td>
+                                Diferenças no campo QEXA
+                                ou nos relacionamentos SQL.
+                            </td>
+
+                            <td>
+                                Conferir SUM(b.qexa)
+                                e os registros de exames.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Setor não identificado</td>
+
+                            <td>
+                                Ausência de relacionamento
+                                entre cad_exame e cad_setor.
+                            </td>
+
+                            <td>
+                                Verificar ID_SETOR no cadastro
+                                do exame.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro no node SQL</td>
+
+                            <td>
+                                Falha na conexão com o banco
+                                ou alteração na estrutura
+                                das tabelas.
+                            </td>
+
+                            <td>
+                                Verificar credenciais,
+                                conectividade e sintaxe SQL.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro no node Code</td>
+
+                            <td>
+                                Estrutura dos registros
+                                diferente da esperada.
+                            </td>
+
+                            <td>
+                                Conferir os campos retornados
+                                pela consulta SQL.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Arquivo CSV não gerado</td>
+
+                            <td>
+                                Falha na execução anterior
+                                ou ausência de registros.
+                            </td>
+
+                            <td>
+                                Verificar a saída do node Code
+                                e o Convert to File.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Nome do arquivo incorreto</td>
+
+                            <td>
+                                Campo referencia ausente
+                                ou em formato diferente
+                                do esperado.
+                            </td>
+
+                            <td>
+                                Conferir a expressão
+                                do File Name e o campo
+                                referencia.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>E-mail não recebido</td>
+
+                            <td>
+                                Falha SMTP ou ausência
+                                do arquivo binário.
+                            </td>
+
+                            <td>
+                                Conferir SMTP account 2,
+                                destinatário e propriedade data.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Power BI sem atualização</td>
+
+                            <td>
+                                Falha na chamada ao Webhook
+                                ou na resposta JSON.
+                            </td>
+
+                            <td>
+                                Testar o endpoint e revisar
+                                a execução no n8n.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="historico">Histórico de alterações</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Alteração</th>
+                            <th scope="col">Responsável</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>04/12/2026</td>
+
+                            <td>
+                                Documentação do workflow PB 2.1
+                                Convênio - Previsão, incluindo
+                                execução por Webhook, agendamento
+                                mensal, consulta SQL, cálculo
+                                de valores previstos, geração
+                                de CSV e envio por e-mail.
+                            </td>
+
+                            <td>Kaique Tinti</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <footer class="footer">
+                Última atualização: <time id="updated"></time>
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="../assets/js/app.js" defer></script>
+
+</body>
+
+</html>

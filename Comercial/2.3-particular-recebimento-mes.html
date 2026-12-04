@@ -1,22 +1,650 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2.3 Particular - Recebimento mês</title>
     <link rel="stylesheet" href="../assets/css/styles.css">
 </head>
+
 <body>
+
     <div class="top-bar"></div>
+
     <div class="app-shell">
-        <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside>
+
+        <aside class="sidebar">
+            <a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav"
+                 aria-label="Navegação por área de negócio"
+                 data-root="../"></nav>
+        </aside>
+
         <main class="container">
-            <header class="header"><h1>2.3 Particular - Recebimento mês</h1><span class="badge pending">Em documentação</span></header>
-            <section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Comercial</span></div><div class="info-card"><strong>Status</strong><span>Em documentação</span></div><div class="info-card"><strong>Responsável</strong><span>A confirmar</span></div><div class="info-card"><strong>Origem histórica</strong><span>Antigo 1.1</span></div></section>
-            <section class="section"><h2>Documentação em construção</h2><p>Registre nesta página o processo completo, incluindo objetivo, arquitetura, fluxo, dados, integrações, tratamento de erros e histórico. Os detalhes ainda não foram confirmados.</p></section>
-            <footer class="footer">Última atualização: <time id="updated"></time></footer>
+
+            <header class="header">
+                <h1>2.3 Particular - Recebimento mês</h1>
+                <span class="badge production">Em Produção</span>
+            </header>
+
+            <section class="info-grid" aria-label="Informações rápidas">
+
+                <div class="info-card">
+                    <strong>Área</strong>
+                    <span>Comercial</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Origem histórica</strong>
+                    <span>Antigo 1.1</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Status</strong>
+                    <span>Em Produção</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Responsável</strong>
+                    <span>Kaique Tinti</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Frequência / destino</strong>
+                    <span>Power BI</span>
+                </div>
+
+            </section>
+
+            <nav class="summary" aria-label="Sumário da página">
+                <h2>Sumário</h2>
+                <ul id="summary-list"></ul>
+            </nav>
+
+            <section class="section">
+
+                <h2 id="objetivo">Objetivo</h2>
+
+                <p>
+                    Extrair os recebimentos particulares registrados no sistema AR
+                    durante o período selecionado, consolidando informações
+                    financeiras por mês de referência, unidade, convênio,
+                    plano, forma de pagamento e exame.
+                </p>
+
+                <p>
+                    Disponibilizar os dados por meio de um endpoint para
+                    consumo pelo Power BI, permitindo acompanhar os valores
+                    recebidos e analisar as movimentações financeiras
+                    conforme os critérios definidos na consulta SQL.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="arquitetura">Arquitetura</h2>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Webhook, SQL, Code, Respond Webhook e Power BI">
+
+                    <div class="step">WebHook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Respond WebHook</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Power BI</div>
+
+                </div>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="n8n">Fluxo n8n</h2>
+
+                <p>
+                    Nodes responsáveis pela consulta dos recebimentos
+                    particulares no banco AR e disponibilização dos
+                    resultados para consumo pelo Power BI.
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Node</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configurações relevantes</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Webhook</td>
+
+                            <td>
+                                Recebe a requisição contendo o período
+                                desejado para consulta dos recebimentos.
+                            </td>
+
+                            <td>
+                                Método POST.<br>
+                                Rota: <code>/api/pb/2/3</code>.<br>
+                                Autenticação: Header Auth.<br>
+                                Parâmetros: <code>dt_ini</code> e
+                                <code>dt_fin</code>.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>SQL</td>
+
+                            <td>
+                                Consulta as movimentações financeiras
+                                relacionadas às comandas fechadas
+                                no período informado.
+                            </td>
+
+                            <td>
+                                Conexão: Banco AR SaveInCloud.<br>
+                                Filtra pela data de fechamento da comanda.<br>
+                                Desconsidera a forma de pagamento 11.<br>
+                                Calcula os valores conforme o tipo
+                                da movimentação.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Code</td>
+
+                            <td>
+                                Padroniza os campos retornados pela
+                                consulta e prepara os registros para
+                                disponibilização no endpoint.
+                            </td>
+
+                            <td>
+                                Padroniza <code>data_referencia</code>.<br>
+                                Converte <code>valor</code> e
+                                <code>qtde_exames</code> para números.<br>
+                                Trata valores ausentes.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Respond to</td>
+
+                            <td>
+                                Retorna os dados processados
+                                ao sistema solicitante.
+                            </td>
+
+                            <td>
+                                Resposta em formato JSON.<br>
+                                Retorna todos os registros processados
+                                pelo node Code.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="sql">SQL</h2>
+
+                <p>
+                    Consulta os recebimentos por mês de fechamento,
+                    mês de cadastro, unidade, convênio, plano,
+                    forma de pagamento e exame, retornando o valor
+                    financeiro consolidado e a quantidade de exames
+                    calculada por código PAI no período.
+                </p>
+
+                <div class="code-actions">
+
+                    <button type="button"
+                            data-copy-target="sql-query"
+                            data-copy-status="sql-copy-status">
+                        Copiar SQL
+                    </button>
+
+                    <span class="copy-status"
+                          id="sql-copy-status"
+                          role="status"
+                          aria-live="polite"></span>
+
+                </div>
+
+                <pre class="code"><code id="sql-query">SELECT
+    DATE_FORMAT(b.DT_FECHAMENTO,'%Y/%m') AS data_refencia,
+    DATE_FORMAT(a.DATAENTRADA,'%Y/%m') AS data_cadastro,
+    cp.POSTO AS unidade,
+    cp.NOME AS nm_unidade,
+    cf.CODIGO AS convenio,
+    cf.FANTASIA AS nm_convenio,
+    p.id_plano AS plano,
+    p.NOME AS nm_plano,
+    d.descricao AS forma_pagamento,
+
+    SUM(
+        CASE
+            WHEN c.tipo = '1'
+                THEN c.valor_caixa_movimentacao * -1
+            ELSE c.valor_caixa_movimentacao
+        END
+    ) AS VALOR,
+
+    ex.PAI AS cd_exame,
+    ex.NOME AS nm_exame,
+
+    COALESCE(qtd.qtde_exames, 0) AS qtde_exames
+
+FROM cad_fatura cf
+
+INNER JOIN cad_pac a
+    ON a.CONVENIO = cf.CODIGO
+
+INNER JOIN cad_posto cp
+    ON cp.POSTO = a.COLETA
+
+INNER JOIN caixa_comanda b
+    ON b.ra = a.ra
+
+INNER JOIN caixa_movimentacao c
+    ON c.cd_caixa_comanda = b.cd_caixa_comanda
+
+INNER JOIN forma_pagamento d
+    ON d.forma = c.forma
+   AND d.forma NOT IN (11)
+
+LEFT JOIN cad_plano p
+    ON p.CONVENIO = a.CONVENIO
+   AND p.id_plano = a.PLANO
+
+LEFT JOIN (
+    SELECT
+        cd_caixa_comanda,
+        MIN(pai) AS pai
+    FROM caixa_comanda_exame
+    GROUP BY cd_caixa_comanda
+) ce
+    ON ce.cd_caixa_comanda = b.cd_caixa_comanda
+
+LEFT JOIN cad_exame ex
+    ON ex.PAI = ce.pai
+
+LEFT JOIN (
+    SELECT
+        ce.PAI,
+        COUNT(*) AS qtde_exames
+    FROM caixa_comanda_exame ce
+    INNER JOIN caixa_comanda cc
+        ON cc.cd_caixa_comanda = ce.cd_caixa_comanda
+    WHERE cc.DT_FECHAMENTO BETWEEN
+        '{{ $json.body.dt_ini }} 00:00:00'
+        AND '{{ $json.body.dt_fin }} 23:59:59'
+    GROUP BY ce.PAI
+) qtd
+    ON qtd.PAI = ex.PAI
+
+WHERE b.DT_FECHAMENTO BETWEEN
+    '{{ $json.body.dt_ini }} 00:00:00'
+    AND '{{ $json.body.dt_fin }} 23:59:59'
+
+GROUP BY
+    data_refencia,
+    data_cadastro,
+    unidade,
+    nm_unidade,
+    convenio,
+    nm_convenio,
+    plano,
+    nm_plano,
+    forma_pagamento,
+    cd_exame,
+    nm_exame,
+    qtde_exames
+
+ORDER BY
+    data_refencia,
+    data_cadastro,
+    nm_convenio,
+    nm_unidade,
+    nm_exame;</code></pre>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="campos">Campos retornados</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Descrição</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td><code>data_referencia</code></td>
+                            <td>
+                                Mês e ano de fechamento da comanda,
+                                no formato AAAA/MM.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>data_cadastro</code></td>
+                            <td>
+                                Mês e ano de cadastro do paciente,
+                                no formato AAAA/MM.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>unidade</code></td>
+                            <td>Código da unidade de coleta.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>nm_unidade</code></td>
+                            <td>Nome da unidade de coleta.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>convenio</code></td>
+                            <td>Código do convênio associado ao atendimento.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>nm_convenio</code></td>
+                            <td>Nome fantasia do convênio.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>plano</code></td>
+                            <td>Código do plano associado ao atendimento.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>nm_plano</code></td>
+                            <td>Nome do plano associado ao atendimento.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>forma_pagamento</code></td>
+                            <td>
+                                Descrição da forma de pagamento
+                                registrada na movimentação.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>valor</code></td>
+                            <td>
+                                Soma dos valores das movimentações
+                                financeiras, considerando o sinal
+                                definido pelo tipo da movimentação.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>cd_exame</code></td>
+                            <td>
+                                Código PAI do exame associado à comanda.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>nm_exame</code></td>
+                            <td>Nome do exame associado à comanda.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>qtde_exames</code></td>
+                            <td>
+                                Quantidade de registros de exames
+                                para o código PAI no período consultado.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="troubleshooting">Troubleshooting</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Problema</th>
+                            <th scope="col">Possível causa</th>
+                            <th scope="col">Ação recomendada</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Webhook retorna erro 400 ou 500</td>
+
+                            <td>
+                                Parâmetros de período ausentes,
+                                inválidos ou falha durante
+                                o processamento.
+                            </td>
+
+                            <td>
+                                Validar o JSON enviado e verificar
+                                os detalhes da execução no n8n.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro de autenticação</td>
+
+                            <td>
+                                Cabeçalho de autenticação ausente
+                                ou credencial inválida.
+                            </td>
+
+                            <td>
+                                Conferir a configuração Header Auth
+                                e a credencial Authorization BI.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Consulta sem resultados</td>
+
+                            <td>
+                                Não existem movimentações correspondentes
+                                ao período ou aos filtros da consulta.
+                            </td>
+
+                            <td>
+                                Validar as datas informadas e verificar
+                                os registros diretamente no banco AR.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro na execução do node SQL</td>
+
+                            <td>
+                                Falha de conexão com o banco,
+                                credenciais inválidas ou erro na consulta.
+                            </td>
+
+                            <td>
+                                Verificar a conexão Banco AR SaveInCloud,
+                                as credenciais e a sintaxe SQL.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Valores financeiros divergentes</td>
+
+                            <td>
+                                Diferenças no tipo da movimentação,
+                                agrupamentos ou formas de pagamento
+                                consideradas.
+                            </td>
+
+                            <td>
+                                Conferir os registros da tabela
+                                caixa_movimentacao e validar
+                                a regra de cálculo dos valores.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Quantidade de exames divergente</td>
+
+                            <td>
+                                A quantidade é calculada por código PAI
+                                para todo o período, podendo aparecer
+                                repetida em diferentes agrupamentos.
+                            </td>
+
+                            <td>
+                                Validar a agregação da subconsulta
+                                de quantidade antes de somar
+                                os resultados no Power BI.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Exame não identificado</td>
+
+                            <td>
+                                Ausência de correspondência entre
+                                a comanda e o cadastro de exames.
+                            </td>
+
+                            <td>
+                                Verificar os relacionamentos entre
+                                caixa_comanda_exame e cad_exame.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro no node Code</td>
+
+                            <td>
+                                Estrutura dos registros diferente
+                                da esperada pelo código JavaScript.
+                            </td>
+
+                            <td>
+                                Conferir o JSON retornado pelo SQL
+                                e os campos utilizados no Code.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Power BI não atualiza os dados</td>
+
+                            <td>
+                                Falha na chamada ao Webhook,
+                                autenticação ou alteração na resposta.
+                            </td>
+
+                            <td>
+                                Testar o endpoint e verificar
+                                a execução correspondente no n8n.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Timeout na consulta</td>
+
+                            <td>
+                                Volume elevado de movimentações
+                                para o período solicitado.
+                            </td>
+
+                            <td>
+                                Testar períodos menores e avaliar
+                                a execução e o desempenho da consulta.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="historico">Histórico de alterações</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Alteração</th>
+                            <th scope="col">Responsável</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>04/12/2026</td>
+
+                            <td>
+                                Documentação do fluxo PB 2.3 Particular -
+                                Recebimento mês, incluindo arquitetura,
+                                nodes, SQL, campos retornados e
+                                troubleshooting.
+                            </td>
+
+                            <td>Kaique Tinti</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <footer class="footer">
+                Última atualização: <time id="updated"></time>
+            </footer>
+
         </main>
+
     </div>
+
     <script src="../assets/js/app.js" defer></script>
+
 </body>
+
 </html>
