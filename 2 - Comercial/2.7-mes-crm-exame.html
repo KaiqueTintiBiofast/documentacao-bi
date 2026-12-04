@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.7 Mês × CRM × Exame</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body>
+
+    <div class="top-bar"></div>
+
+    <div class="app-shell">
+
+        <aside class="sidebar">
+            <a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav"
+                 aria-label="Navegação por área de negócio"
+                 data-root="../"></nav>
+        </aside>
+
+        <main class="container">
+
+            <header class="header">
+                <h1>2.7 Mês × CRM × Exame</h1>
+                <span class="badge production">Em Produção</span>
+            </header>
+
+            <section class="info-grid" aria-label="Informações rápidas">
+
+                <div class="info-card">
+                    <strong>Área</strong>
+                    <span>Comercial</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Origem histórica</strong>
+                    <span>Antigo 4.6</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Status</strong>
+                    <span>Em Produção</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Responsável</strong>
+                    <span>Kaique Tinti</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Frequência</strong>
+                    <span>Mensal, às 05:00</span>
+                </div>
+
+                <div class="info-card">
+                    <strong>Destino</strong>
+                    <span>E-mail / SharePoint</span>
+                </div>
+
+            </section>
+
+            <nav class="summary" aria-label="Sumário da página">
+                <h2>Sumário</h2>
+                <ul id="summary-list"></ul>
+            </nav>
+
+            <section class="section">
+
+                <h2 id="objetivo">Objetivo</h2>
+
+                <p>
+                    Extrair mensalmente a produção de exames
+                    por médico solicitante, convênio, unidade
+                    e código de exame, consolidando as quantidades
+                    de exames e atendimentos distintos.
+                </p>
+
+                <p>
+                    O processo consulta automaticamente o mês
+                    anterior completo no banco AR, gera um arquivo
+                    CSV e encaminha o resultado por e-mail.
+                </p>
+
+                <p>
+                    A documentação do processo prevê a
+                    disponibilização do arquivo no SharePoint
+                    por meio do Power Automate, permitindo
+                    a utilização dos dados em relatórios
+                    e dashboards do Power BI.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="arquitetura">Arquitetura</h2>
+
+                <h3>Execução automática no n8n</h3>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Schedule Trigger, Edit Fields, SQL, Code, CSV e Email">
+
+                    <div class="step">Schedule Trigger</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Edit Fields</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SQL</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Code</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Convert to File - CSV</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Send an Email</div>
+
+                </div>
+
+                <h3>Integração posterior</h3>
+
+                <div class="flow flow-vertical"
+                     role="img"
+                     aria-label="Email, Power Automate, SharePoint e Power BI">
+
+                    <div class="step">Email com CSV</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Power Automate</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">SharePoint</div>
+                    <span class="arrow" aria-hidden="true">↓</span>
+
+                    <div class="step">Power BI</div>
+
+                </div>
+
+                <p>
+                    <strong>Observação:</strong>
+                    a primeira arquitetura foi confirmada
+                    no workflow exportado do n8n.
+                    A integração posterior pelo Power Automate
+                    deve ser validada no respectivo fluxo.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="n8n">Fluxo n8n</h2>
+
+                <p>
+                    O workflow possui execução automática mensal,
+                    utilizando o Schedule Trigger para iniciar
+                    a extração dos dados.
+                </p>
+
+                <p>
+                    Os nodes executam o cálculo do período,
+                    a consulta SQL, o tratamento dos registros,
+                    a conversão para CSV e o envio por e-mail.
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Node</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configurações relevantes</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Schedule Trigger</td>
+
+                            <td>
+                                Inicia automaticamente a execução
+                                mensal do workflow.
+                            </td>
+
+                            <td>
+                                Frequência: mensal.<br>
+                                Horário: 05:00.<br>
+                                Fuso horário: America/Sao_Paulo.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Edit Fields1</td>
+
+                            <td>
+                                Calcula o período completo
+                                do mês anterior.
+                            </td>
+
+                            <td>
+                                Gera os parâmetros
+                                <code>dt_ini</code> e
+                                <code>dt_fin</code>.<br>
+                                Utiliza expressões DateTime
+                                para identificar o primeiro
+                                e o último dia do mês anterior.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>SQL</td>
+
+                            <td>
+                                Consulta a produção de exames
+                                por mês, convênio, unidade,
+                                médico solicitante e exame.
+                            </td>
+
+                            <td>
+                                Conexão: Banco AR SaveInCloud.<br>
+                                Filtra unidades de 100 a 120.<br>
+                                Exclui médicos com
+                                <code>cd_crmedico = 2</code>.<br>
+                                Calcula quantidade de exames
+                                e RAs distintos.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Code - Formatar Resultado Final</td>
+
+                            <td>
+                                Organiza os campos retornados
+                                pela consulta SQL.
+                            </td>
+
+                            <td>
+                                Mantém os campos analíticos
+                                e adiciona <code>dt_ini</code>.<br>
+                                A referência ao Webhook desabilitado
+                                precisa ser corrigida ou validada.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Convert to File</td>
+
+                            <td>
+                                Converte os registros
+                                em arquivo CSV.
+                            </td>
+
+                            <td>
+                                Propriedade binária:
+                                <code>data</code>.<br>
+                                O nome do arquivo é construído
+                                a partir de data_referencia.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Send an Email</td>
+
+                            <td>
+                                Envia o arquivo CSV
+                                como anexo.
+                            </td>
+
+                            <td>
+                                Remetente e destinatário:
+                                kaique.tinti@biofast.com.br.<br>
+                                Assunto:
+                                [N8N] CRM x Exames.<br>
+                                Credencial: SMTP account 2.<br>
+                                Anexo: <code>data</code>.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Webhook</td>
+
+                            <td>
+                                Entrada alternativa para
+                                consultas sob demanda.
+                            </td>
+
+                            <td>
+                                Atualmente desabilitado.<br>
+                                Método: POST.<br>
+                                Rota: <code>/api/pb/4/6</code>.<br>
+                                Autenticação: Header Auth.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Respond to Webhook</td>
+
+                            <td>
+                                Retornaria os dados
+                                processados em JSON.
+                            </td>
+
+                            <td>
+                                Atualmente desabilitado.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Update file</td>
+
+                            <td>
+                                Node destinado à atualização
+                                de arquivo no SharePoint.
+                            </td>
+
+                            <td>
+                                Atualmente desabilitado.<br>
+                                Site de destino não configurado
+                                no arquivo exportado.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="periodo">Período de referência</h2>
+
+                <p>
+                    O fluxo utiliza o node Edit Fields1
+                    para calcular automaticamente o primeiro
+                    e o último dia do mês anterior.
+                </p>
+
+                <p>
+                    Dessa forma, cada execução mensal consulta
+                    o período completo imediatamente anterior
+                    ao mês de execução.
+                </p>
+
+                <h3>Exemplo de execução</h3>
+
+                <p>
+                    Para uma execução em dezembro de 2026,
+                    os parâmetros serão:
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Parâmetro</th>
+                            <th scope="col">Valor</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td><code>dt_ini</code></td>
+                            <td>2026-11-01</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>dt_fin</code></td>
+                            <td>2026-11-30</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+                <h3>Expressões utilizadas</h3>
+
+                <pre class="code"><code>dt_ini:
+{{ DateTime.now().minus({ months: 1 }).startOf('month').toFormat('yyyy-MM-dd') }}
+
+dt_fin:
+{{ DateTime.now().minus({ months: 1 }).endOf('month').toFormat('yyyy-MM-dd') }}</code></pre>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="sql">SQL</h2>
+
+                <p>
+                    Retorna a quantidade de registros de exames
+                    e RAs distintos por mês, convênio,
+                    unidade, médico solicitante e código de exame.
+                </p>
+
+                <p>
+                    O período considera a data de entrada
+                    do paciente, com restrição às unidades
+                    de 100 a 120 e exclusão dos registros
+                    médicos com código 2.
+                </p>
+
+                <div class="code-actions">
+
+                    <button type="button"
+                            data-copy-target="sql-query"
+                            data-copy-status="sql-copy-status">
+                        Copiar SQL
+                    </button>
+
+                    <span class="copy-status"
+                          id="sql-copy-status"
+                          role="status"
+                          aria-live="polite"></span>
+
+                </div>
+
+                <pre class="code"><code id="sql-query">SELECT
+    DATE_FORMAT(a.DATAENTRADA,'%d/%m/%Y') AS data_referencia,
+
+    a.CONVENIO AS cod_convenio,
+    a.NOMECON AS convenio,
+
+    a.COLETA AS cod_posto,
+    cp.nome AS unidade,
+
+    d.nome AS solicitante,
+
+    d.tipo,
+    d.crm,
+
+    CONCAT(d.TIPO, ':', d.CRM) AS conselho,
+
+    b.MNEUMONICO AS cod_exame,
+
+    COUNT(*) AS qtd_exames,
+
+    COUNT(DISTINCT b.RA) AS qtd_pacientes
+
+FROM cad_pac a USE INDEX(I_CAD_PAC8)
+
+INNER JOIN exames b
+    ON b.RA = a.RA
+
+INNER JOIN rel_examedico c
+    ON c.ra = b.RA
+   AND c.pai = b.MNEUMONICO
+
+INNER JOIN crmedico d
+    ON d.TIPO = c.tipo
+   AND d.CRM = c.crm
+   AND d.cd_crmedico &lt;&gt; 2
+
+INNER JOIN cad_posto cp
+    ON cp.POSTO = a.COLETA
+
+WHERE a.DATAENTRADA BETWEEN
+    '{{ $json.dt_ini }} 00:00:00'
+    AND '{{ $json.dt_fin }} 23:59:59'
+
+AND a.COLETA BETWEEN '100' AND '120'
+
+GROUP BY
+    DATE_FORMAT(a.DATAENTRADA,'%Y/%m'),
+    a.CONVENIO,
+    a.NOMECON,
+    a.COLETA,
+    cp.nome,
+    d.nome,
+    d.tipo,
+    d.crm,
+    b.MNEUMONICO
+
+ORDER BY
+    data_referencia,
+    d.crm,
+    b.MNEUMONICO;</code></pre>
+
+                <p>
+                    <strong>Atenção:</strong>
+                    o SELECT utiliza o formato DD/MM/AAAA
+                    para data_referencia, enquanto o GROUP BY
+                    realiza a agregação por mês.
+                    Essa diferença pode produzir uma data
+                    representativa do grupo que não corresponde
+                    necessariamente ao primeiro dia do mês.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="campos">Campos retornados</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Descrição</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td><code>dt_ini</code></td>
+                            <td>
+                                Data inicial adicionada pelo
+                                node Code. Atualmente depende
+                                de uma referência ao Webhook
+                                desabilitado.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>data_referencia</code></td>
+                            <td>
+                                Data retornada pela consulta
+                                no formato DD/MM/AAAA.
+                                O agrupamento SQL é mensal.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>cod_convenio</code></td>
+                            <td>Código do convênio.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>convenio</code></td>
+                            <td>Nome do convênio.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>cod_posto</code></td>
+                            <td>Código da unidade de coleta.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>unidade</code></td>
+                            <td>Nome da unidade.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>solicitante</code></td>
+                            <td>Nome do médico solicitante.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>tipo</code></td>
+                            <td>Tipo de conselho profissional.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>crm</code></td>
+                            <td>Número do registro profissional.</td>
+                        </tr>
+
+                        <tr>
+                            <td><code>conselho</code></td>
+                            <td>
+                                Identificação no formato TIPO:CRM.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>cod_exame</code></td>
+                            <td>
+                                Código mnemônico do exame.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>qtd_exames</code></td>
+                            <td>
+                                Quantidade de registros de exames
+                                no agrupamento.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><code>qtd_pacientes</code></td>
+                            <td>
+                                Quantidade de RAs distintos
+                                no agrupamento.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="arquivos">Arquivos gerados</h2>
+
+                <p>
+                    Após o processamento dos dados,
+                    o node Convert to File gera um
+                    arquivo no formato CSV.
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Propriedade</th>
+                            <th scope="col">Configuração</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Formato</td>
+                            <td>CSV</td>
+                        </tr>
+
+                        <tr>
+                            <td>Propriedade binária</td>
+                            <td><code>data</code></td>
+                        </tr>
+
+                        <tr>
+                            <td>Nome esperado</td>
+                            <td><code>crm_exames_YYYY_MM.csv</code></td>
+                        </tr>
+
+                        <tr>
+                            <td>Envio</td>
+                            <td>E-mail com anexo</td>
+                        </tr>
+
+                        <tr>
+                            <td>Destinatário</td>
+                            <td>kaique.tinti@biofast.com.br</td>
+                        </tr>
+
+                        <tr>
+                            <td>Assunto</td>
+                            <td>[N8N] CRM x Exames</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+                <h3>Expressão atual do nome do arquivo</h3>
+
+                <pre class="code"><code>{{ 'crm_exames_' + $json.data_referencia.substring(6,10) + '_' + $json.data_referencia.substring(3,5) + '.csv' }}</code></pre>
+
+                <p>
+                    A expressão utiliza posições específicas
+                    do campo data_referencia.
+                </p>
+
+                <p>
+                    Como o SQL retorna esse campo no formato
+                    DD/MM/AAAA, a expressão pode produzir
+                    um nome como
+                    <code>crm_exames_2026_11.csv</code>.
+                </p>
+
+                <p>
+                    <strong>Observação:</strong>
+                    o nome depende do valor de
+                    data_referencia retornado pelo SQL.
+                    A consistência dessa referência deve
+                    ser validada antes de utilizar
+                    o arquivo como base histórica.
+                </p>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="power-automate">Fluxo Power Automate</h2>
+
+                <p>
+                    A documentação do processo prevê
+                    a utilização do Power Automate
+                    para receber o arquivo encaminhado
+                    pelo n8n e armazená-lo no SharePoint.
+                </p>
+
+                <p>
+                    As configurações abaixo representam
+                    a integração documentada anteriormente.
+                    Os detalhes precisam ser confirmados
+                    no fluxo publicado do Power Automate.
+                </p>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Ação</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configuração principal</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>When a new email arrives</td>
+
+                            <td>
+                                Identifica o recebimento
+                                do e-mail com o arquivo CSV.
+                            </td>
+
+                            <td>
+                                Confirmar filtros de remetente,
+                                assunto e anexos.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Leitura do anexo</td>
+
+                            <td>
+                                Obtém o conteúdo do arquivo
+                                recebido por e-mail.
+                            </td>
+
+                            <td>
+                                Confirmar identificação
+                                e tratamento dos anexos.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Criação do arquivo</td>
+
+                            <td>
+                                Grava o arquivo CSV
+                                no SharePoint.
+                            </td>
+
+                            <td>
+                                Confirmar site, biblioteca,
+                                pasta e tratamento de
+                                arquivos existentes.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Movimentação do e-mail</td>
+
+                            <td>
+                                Organiza a mensagem
+                                após o processamento.
+                            </td>
+
+                            <td>
+                                Confirmar pasta de destino
+                                e condições de execução.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="integracao">Integração n8n → Power Automate</h2>
+
+                <div class="flow"
+                     role="img"
+                     aria-label="n8n, Email, Power Automate e SharePoint">
+
+                    <div class="step">n8n</div>
+                    <span class="arrow" aria-hidden="true">→</span>
+
+                    <div class="step">Email com CSV</div>
+                    <span class="arrow" aria-hidden="true">→</span>
+
+                    <div class="step">Power Automate</div>
+                    <span class="arrow" aria-hidden="true">→</span>
+
+                    <div class="step">SharePoint</div>
+
+                </div>
+
+                <ul>
+
+                    <li>
+                        <strong>Origem:</strong>
+                        workflow PB 2.7 mês × CRM × exame.
+                    </li>
+
+                    <li>
+                        <strong>Envio:</strong>
+                        node Send an Email do n8n.
+                    </li>
+
+                    <li>
+                        <strong>Destinatário:</strong>
+                        kaique.tinti@biofast.com.br.
+                    </li>
+
+                    <li>
+                        <strong>Assunto:</strong>
+                        [N8N] CRM x Exames.
+                    </li>
+
+                    <li>
+                        <strong>Anexo:</strong>
+                        arquivo CSV gerado pelo Convert to File.
+                    </li>
+
+                    <li>
+                        <strong>Destino previsto:</strong>
+                        SharePoint, por meio do Power Automate.
+                    </li>
+
+                    <li>
+                        <strong>Validação pendente:</strong>
+                        site, biblioteca, pasta e configurações
+                        do fluxo Power Automate.
+                    </li>
+
+                </ul>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="troubleshooting">Troubleshooting</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Problema</th>
+                            <th scope="col">Possível causa</th>
+                            <th scope="col">Ação recomendada</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>Execução mensal não inicia</td>
+
+                            <td>
+                                Workflow inativo ou problema
+                                na configuração do agendamento.
+                            </td>
+
+                            <td>
+                                Conferir o Schedule Trigger,
+                                o horário e o status do workflow.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Período incorreto</td>
+
+                            <td>
+                                Erro no cálculo do mês anterior
+                                ou diferença de fuso horário.
+                            </td>
+
+                            <td>
+                                Conferir as expressões DateTime
+                                do Edit Fields1 e os parâmetros
+                                enviados ao SQL.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Consulta sem resultados</td>
+
+                            <td>
+                                Ausência de registros para
+                                o período ou filtros utilizados.
+                            </td>
+
+                            <td>
+                                Validar dt_ini, dt_fin
+                                e o intervalo de unidades
+                                entre 100 e 120.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro no node SQL</td>
+
+                            <td>
+                                Falha na conexão com o banco
+                                ou alteração na estrutura
+                                das tabelas.
+                            </td>
+
+                            <td>
+                                Verificar a conexão Banco AR
+                                SaveInCloud e a consulta SQL.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Erro no node Code</td>
+
+                            <td>
+                                Referência ao Webhook desabilitado
+                                na expressão que recupera dt_ini.
+                            </td>
+
+                            <td>
+                                Revisar a origem de dt_ini
+                                e utilizar o node executado
+                                na rotina mensal.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Quantidade de exames divergente</td>
+
+                            <td>
+                                Diferenças nos relacionamentos
+                                ou na contagem dos registros.
+                            </td>
+
+                            <td>
+                                Validar COUNT(*) e os
+                                relacionamentos entre exames
+                                e rel_examedico.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Quantidade de pacientes divergente</td>
+
+                            <td>
+                                A consulta contabiliza RAs
+                                distintos, não CPFs únicos.
+                            </td>
+
+                            <td>
+                                Conferir
+                                COUNT(DISTINCT b.RA).
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Nome do CSV incorreto</td>
+
+                            <td>
+                                Expressão baseada em posições
+                                do campo data_referencia.
+                            </td>
+
+                            <td>
+                                Conferir o formato retornado
+                                pelo SQL e a expressão
+                                configurada no Convert to File.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>CSV não gerado</td>
+
+                            <td>
+                                Falha na execução anterior
+                                ou ausência de dados válidos.
+                            </td>
+
+                            <td>
+                                Verificar a saída do node Code
+                                e a execução do Convert to File.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>E-mail não recebido</td>
+
+                            <td>
+                                Falha SMTP ou ausência
+                                do arquivo binário.
+                            </td>
+
+                            <td>
+                                Conferir a credencial
+                                SMTP account 2 e a
+                                propriedade data.
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td>Arquivo não aparece no SharePoint</td>
+
+                            <td>
+                                Falha na integração posterior
+                                ou configuração do Power Automate.
+                            </td>
+
+                            <td>
+                                Verificar o recebimento do e-mail,
+                                a execução do Power Automate
+                                e a pasta de destino.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <section class="section">
+
+                <h2 id="historico">Histórico de alterações</h2>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Alteração</th>
+                            <th scope="col">Responsável</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <td>07/10/2026</td>
+
+                            <td>
+                                Consolidação inicial da documentação
+                                do processo em uma única página.
+                            </td>
+
+                            <td>Kaique Tinti</td>
+                        </tr>
+
+                        <tr>
+                            <td>04/12/2026</td>
+
+                            <td>
+                                Revisão conforme o workflow exportado,
+                                incluindo agendamento mensal,
+                                cálculo do período anterior,
+                                SQL executado, geração do CSV,
+                                envio por e-mail e identificação
+                                de configurações pendentes.
+                            </td>
+
+                            <td>Kaique Tinti</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </section>
+
+            <footer class="footer">
+                Última atualização: <time id="updated"></time>
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="../assets/js/app.js" defer></script>
+
+</body>
+
+</html>
