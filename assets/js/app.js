@@ -47,7 +47,6 @@ const workflowAreas = [
         icon: "",
         path: "5 - Estoque-Armazenamento/",
         workflows: [
-            { file: "5.1-total-recipiente-mes-unidade.html", title: "5.1 Total Recipiente Mês, Unidade" },
             { file: "5.2-recipientes-triados.html", title: "5.2 Recipientes Triados" }
         ]
     },
