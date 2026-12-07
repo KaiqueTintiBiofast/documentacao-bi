@@ -3,7 +3,7 @@ const workflowAreas = [
     {
         name: "01. Outros",
         icon: "",
-        path: "Outros/",
+        path: "1 - Outros/",
         workflows: [
             { file: "1.1-pacientes-por-unidade.html", title: "1.1 Pacientes por Unidade" }
         ]
@@ -11,7 +11,7 @@ const workflowAreas = [
     {
         name: "02. Comercial",
         icon: "",
-        path: "Comercial/",
+        path: "2 - Comercial/",
         workflows: [
             { file: "2.1 Convenio - Previsão.html", title: "2.1 Convênio - Previsão" },
             { file: "2.2 Convenio - Faturado.html", title: "2.2 Convênio - Faturado" },
@@ -25,27 +25,27 @@ const workflowAreas = [
     {
         name: "03. Faturamento",
         icon: "",
-        path: "Faturamento/",
+        path: "3 - Faturamento/",
         workflows: [
-            { file: "3.1-status-data-entrada-convenio.html", title: "3.1 Faturamento - Status por Data de Entrada por Convênio" },
-            { file: "3.2-particular-exames.html", title: "3.2 Particular - Exames" },
-            { file: "3.3-convenio-pendente-fatura.html", title: "3.3 Convênio - Pendente de fatura" }
+            { file: "3.1-total-recipiente-mes-unidade.html", title: "3.1 Total Recipiente Mês, Unidade" },
+            { file: "3.2-particular-exames.html", title: "3.2 Particular - Exames" }
         ]
     },
     {
         name: "04. PCP",
         icon: "",
-        path: "PCP/",
+        path: "4 - PCP/",
         workflows: [
             { file: "4.1-total-pacientes-atendidos.html", title: "4.1 Total de pacientes atendidos" },
             { file: "4.2-comparativo-liberacao-posto.html", title: "4.2 Relatório Comparativo de Liberação por Posto de Coleta" },
-            { file: "4.4-exames-produzidos-data-assinatura.html", title: "4.4 Relatório de Exames Produzidos - Por Data de Assinatura" }
+            { file: "4.3-Atualização de Dados.html", title: "4.3 Atualização de Dados" },
+            { file: "4.4-exames-produzidos-assinatura.html", title: "4.4 Relatório de Exames Produzidos - Por Data de Assinatura" }
         ]
     },
     {
         name: "05. Estoque / Armazenamento",
         icon: "",
-        path: "Estoque-Armazenamento/",
+        path: "5 - Estoque-Armazenamento/",
         workflows: [
             { file: "5.1-total-recipiente-mes-unidade.html", title: "5.1 Total Recipiente Mês, Unidade" },
             { file: "5.2-recipientes-triados.html", title: "5.2 Recipientes Triados" }
@@ -54,7 +54,7 @@ const workflowAreas = [
     {
         name: "06. Recursos Humanos",
         icon: "",
-        path: "Recursos-Humanos/",
+        path: "6 - Recursos-Humanos/",
         workflows: [
             { file: "6.1-controlid-funcionarios-escalas.html", title: "6.1 ControlID - Dados Funcionários - Escalas ID" },
             { file: "6.2-controlid-escalas.html", title: "6.2 ControlID - Escalas" },
@@ -66,7 +66,7 @@ const workflowAreas = [
     {
         name: "07. Qualidade",
         icon: "",
-        path: "Qualidade/",
+        path: "7 - Qualidade/",
         workflows: [
             { file: "7.1-exames-realizados.html", title: "7.1 Exames Realizados por Setor" },
             { file: "7.2-tat-analitico.html", title: "7.2 TAT Analítico" },
@@ -177,10 +177,15 @@ function getWorkflowPath(root, area, workflow) {
  * Cria um identificador consistente para cada área.
  */
 function getAreaId(area) {
-    return `area-${String(area.path || "")
-        .replace(/^\/+|\/+$/g, "")
-        .replaceAll("/", "-")
-        .toLocaleLowerCase("pt-BR")}`;
+    const slug = String(area.name || "")
+        .replace(/^\d+\.\s*/, "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase("pt-BR")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+
+    return `area-${slug}`;
 }
 
 /**
@@ -291,8 +296,17 @@ if (search) {
 
         // Filtra os cards.
         cards.forEach((card) => {
+            const section = card.closest("[data-workflow-section]");
+            const sectionHeading = section
+                ? section.querySelector(".workflow-heading")
+                : null;
+            const areaText = sectionHeading
+                ? sectionHeading.textContent
+                : section
+                    ? section.getAttribute("aria-label")
+                    : "";
             const cardText = (
-                card.textContent || ""
+                `${card.textContent || ""} ${areaText || ""}`
             ).toLocaleLowerCase("pt-BR");
 
             const matches = cardText.includes(value);
@@ -341,7 +355,13 @@ if (areaCards) {
         strong.textContent = `${icon}${area.name}`;
 
         const span = document.createElement("span");
-        const workflowCount = getAreaWorkflows(area).length;
+        const areaHeading = document.getElementById(getAreaId(area));
+        const areaSection = areaHeading
+            ? areaHeading.closest("[data-workflow-section]")
+            : null;
+        const workflowCount = areaSection
+            ? areaSection.querySelectorAll(".workflow-card").length
+            : getAreaWorkflows(area).length;
 
         span.textContent =
             `${workflowCount} ${workflowCount === 1 ? "workflow" : "workflows"}`;
@@ -494,8 +514,17 @@ if (mostAccessed) {
         )
     ];
 
+    const accessedLinks = documentedLinks.filter((link) => {
+        const path = new URL(
+            link.href,
+            document.baseURI
+        ).pathname;
+
+        return (Number(accessCounts[path]) || 0) > 0;
+    });
+
     // Ordena do maior para o menor número de acessos.
-    documentedLinks.sort((left, right) => {
+    accessedLinks.sort((left, right) => {
         const leftPath = new URL(
             left.href,
             document.baseURI
@@ -512,44 +541,32 @@ if (mostAccessed) {
         return rightCount - leftCount;
     });
 
-    // Exibe até três workflows.
-    documentedLinks.slice(0, 3).forEach((link) => {
-        const item = document.createElement("li");
-        const shortcut = link.cloneNode(true);
-
-        shortcut.className = "";
-
-        // Remove o contêiner visual do card, quando existir.
-        // Isso permite reutilizar o link em listas simples.
-        const card = shortcut.querySelector(".card");
-
-        if (card) {
-            card.replaceWith(...card.childNodes);
-        }
-
-        item.append(shortcut);
-        mostAccessed.append(item);
-    });
-
     if (documentedLinks.length === 0) {
         mostAccessed.textContent =
             "Ainda não há workflows documentados.";
     } else if (accessTrackingError) {
-        const note = createElement(
-            "p",
-            "muted-note",
-            accessTrackingError
-        );
+        mostAccessed.textContent = accessTrackingError;
+    } else if (accessedLinks.length === 0) {
+        mostAccessed.textContent =
+            "A lista será preenchida após acessos registrados neste navegador.";
+    } else {
+        // Exibe até três workflows com acessos registrados.
+        accessedLinks.slice(0, 3).forEach((link) => {
+            const item = document.createElement("li");
+            const shortcut = link.cloneNode(true);
 
-        mostAccessed.insertAdjacentElement("afterend", note);
-    } else if (Object.keys(accessCounts).length === 0) {
-        const note = createElement(
-            "p",
-            "muted-note",
-            "A lista será ordenada pelos acessos registrados neste navegador."
-        );
+            shortcut.className = "";
 
-        mostAccessed.insertAdjacentElement("afterend", note);
+            // Remove o contêiner visual do card, quando existir.
+            const card = shortcut.querySelector(".card");
+
+            if (card) {
+                card.replaceWith(...card.childNodes);
+            }
+
+            item.append(shortcut);
+            mostAccessed.append(item);
+        });
     }
 }
 
@@ -560,7 +577,17 @@ if (mostAccessed) {
 const updated = document.getElementById("updated");
 
 if (updated) {
-    updated.textContent = new Intl.DateTimeFormat(
-        "pt-BR"
-    ).format(new Date());
+    const historyHeading = document.getElementById("historico");
+    const historySection = historyHeading
+        ? historyHeading.closest(".section")
+        : null;
+    const historyDate = historySection
+        ? historySection.querySelector(
+            "tbody tr:last-child td:first-child"
+        )
+        : null;
+
+    updated.textContent = historyDate
+        ? historyDate.textContent.trim()
+        : "Data não registrada";
 }

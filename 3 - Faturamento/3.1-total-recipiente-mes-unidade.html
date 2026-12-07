@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3.1 Total Recipiente Mês, Unidade</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <div class="top-bar"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="sidebar-title" href="../index.html">Documentação</a>
+      <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+    </aside>
+    <main class="container">
+      <header class="header">
+        <h1>3.1 Total Recipiente Mês, Unidade</h1>
+        <span class="badge production">Em Produção</span>
+      </header>
+      <section class="info-grid" aria-label="Informações rápidas">
+        <div class="info-card"><strong>Área</strong><span>Faturamento</span></div>
+        <div class="info-card"><strong>Origem histórica</strong><span>Não informada no fluxo</span></div>
+        <div class="info-card"><strong>Status</strong><span>Em Produção</span></div>
+        <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+        <div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div>
+      </section>
+      <nav class="summary" aria-label="Sumário da página">
+        <h2>Sumário</h2><ul id="summary-list"></ul>
+      </nav>
+      <section class="section">
+        <h2 id="objetivo">Objetivo</h2>
+        <p>Consultar, no banco AR, a quantidade de códigos externos distintos de exames, agrupados por mês de cadastro do atendimento, unidade de coleta e recipiente associado ao exame.</p>
+        <p>Disponibilizar os registros em um endpoint JSON para consumo pelo Power BI, permitindo analisar a distribuição dos exames por recipiente e unidade no período solicitado.</p>
+      </section>
+      <section class="section">
+        <h2 id="arquitetura">Arquitetura</h2>
+        <div class="flow flow-vertical" role="img" aria-label="Webhook, MySQL, Code, Respond to Webhook e Power BI">
+          <div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Power BI</div>
+        </div>
+      </section>
+      <section class="section">
+        <h2 id="n8n">Fluxo n8n</h2>
+        <p>O fluxo é acionado por requisição POST e executa uma consulta SQL parametrizada por datas. Em seguida, seleciona os campos da resposta e retorna um array JSON.</p>
+        <table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody>
+          <tr><td>Webhook - TOTAL RECIPIENTE MES, UNIDADE</td><td>Recebe o período de consulta.</td><td>Método POST.<br>Rota: <code>/api/pb/3/1</code>.<br>Autenticação: Header Auth (<code>Authorization BI</code>).<br>Parâmetros no body: <code>dt_ini</code> e <code>dt_fin</code>.<br>Resposta pelo node de resposta.</td></tr>
+          <tr><td>MySQL - TOTAL RECIPIENTE MES, UNIDADE</td><td>Consulta exames, códigos externos, unidades e recipientes no banco AR.</td><td>Conexão: Banco AR SaveInCloud.<br>Filtro: <code>cad_pac.DATAENTRADA</code> no período informado.<br>Conta <code>COUNT(DISTINCT COD_EXT)</code> por unidade, recipiente e mês.<br>Usa índice <code>I_CAD_PAC6</code>.</td></tr>
+          <tr><td>Code - Formatar Resultado Final</td><td>Seleciona os campos da saída SQL e mantém um objeto JSON por item.</td><td>Campos: <code>COD_POSTO</code>, <code>UNIDADE</code>, <code>RECIPIENTE</code>, <code>MES</code>, <code>ct_t</code> e <code>ct_v</code>.<br><code>ct_t</code> é referenciado no Code, mas não é retornado pelo SQL atual.</td></tr>
+          <tr><td>Respond to Webhook - TOTAL RECIPIENTE MES, UNIDADE</td><td>Devolve os registros ao solicitante.</td><td>Formato JSON.<br>Expressão: <code>{{ $input.all().map(item =&gt; item.json) }}</code>.</td></tr>
+        </tbody></table>
+      </section>
+      <section class="section">
+        <h2 id="sql">SQL</h2>
+        <p>A consulta considera a data de entrada do atendimento, associa os exames aos códigos externos e identifica o recipiente por meio do cadastro do exame. A contagem usa códigos externos distintos dentro de cada agrupamento.</p>
+        <div class="code-actions"><button type="button" data-copy-target="sql-query" data-copy-status="sql-copy-status">Copiar SQL</button><span class="copy-status" id="sql-copy-status" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="sql-query">SELECT
+    COD_POSTO,
+    UNIDADE,
+    RECIPIENTE,
+    MES,
+    COUNT(DISTINCT COD_EXT) AS ct_v
+FROM (
+    SELECT
+        cp.posto AS COD_POSTO,
+        c.COD_EXT,
+        e.NOME AS RECIPIENTE,
+        cp.nome AS UNIDADE,
+        DATE_FORMAT(a.dataentrada,'%Y/%m') AS MES
+    FROM cad_posto cp
+    INNER JOIN cad_pac a USE INDEX (I_CAD_PAC6)
+        ON a.coleta = cp.posto
+    INNER JOIN exames b
+        ON b.ra = a.ra
+    INNER JOIN cod_externo c
+        ON c.RA = b.RA
+       AND c.pai = b.mneumonico
+    INNER JOIN cad_exame d
+        ON d.pai = c.pai
+    LEFT JOIN cad_recep e
+        ON e.ID_RECEP = d.ID_RECEP
+    WHERE a.DATAENTRADA BETWEEN '{{ $json.body.dt_ini }} 00:00:00'
+                            AND '{{ $json.body.dt_fin }} 23:59:59'
+) t
+GROUP BY
+    COD_POSTO,
+    UNIDADE,
+    RECIPIENTE,
+    MES
+ORDER BY
+    UNIDADE,
+    COUNT(DISTINCT COD_EXT) DESC;</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="campos">Campos retornados</h2>
+        <table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody>
+          <tr><td><code>COD_POSTO</code></td><td>Código da unidade de coleta, proveniente de <code>cad_posto.posto</code>.</td></tr>
+          <tr><td><code>UNIDADE</code></td><td>Nome da unidade de coleta.</td></tr>
+          <tr><td><code>RECIPIENTE</code></td><td>Nome do recipiente associado ao cadastro do exame. Pode estar vazio se não houver correspondência.</td></tr>
+          <tr><td><code>MES</code></td><td>Mês e ano da data de entrada do atendimento, no formato AAAA/MM.</td></tr>
+          <tr><td><code>ct_v</code></td><td>Quantidade de códigos externos distintos (<code>COD_EXT</code>) no agrupamento.</td></tr>
+          <tr><td><code>ct_t</code></td><td>Campo incluído no mapeamento do Code, mas ausente do SELECT atual. Não há valor definido pela consulta; revisar se é necessário.</td></tr>
+        </tbody></table>
+      </section>
+      <section class="section">
+        <h2 id="troubleshooting">Troubleshooting</h2>
+        <table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody>
+          <tr><td>Erro de autenticação</td><td>Header ausente ou credencial inválida.</td><td>Conferir Header Auth e a credencial Authorization BI.</td></tr>
+          <tr><td>Consulta sem resultados</td><td>Período sem registros ou datas não informadas corretamente.</td><td>Validar <code>dt_ini</code> e <code>dt_fin</code> e conferir <code>DATAENTRADA</code> no banco.</td></tr>
+          <tr><td>Erro no MySQL</td><td>Falha de conexão, sintaxe ou parâmetros de período.</td><td>Inspecionar a execução e a credencial Banco AR SaveInCloud.</td></tr>
+          <tr><td><code>ct_t</code> ausente na resposta</td><td>O Code solicita <code>ct_t</code>, mas o SQL não retorna essa coluna.</td><td>Confirmar a regra de negócio e adicionar o cálculo ao SQL ou remover o campo do Code.</td></tr>
+          <tr><td>Recipiente vazio</td><td>O <code>LEFT JOIN cad_recep</code> não encontrou correspondência.</td><td>Verificar <code>cad_exame.ID_RECEP</code> e <code>cad_recep.ID_RECEP</code>.</td></tr>
+          <tr><td>Contagem diferente do total de linhas de exames</td><td>O cálculo usa <code>COUNT(DISTINCT COD_EXT)</code>, eliminando repetições por agrupamento.</td><td>Comparar os códigos externos distintos, não a quantidade bruta de linhas.</td></tr>
+          <tr><td>Erro 400/500 ou Power BI não atualiza</td><td>Falha na chamada, no processamento ou no formato retornado.</td><td>Testar POST, autenticação, parâmetros e saída JSON no n8n.</td></tr>
+          <tr><td>Consulta lenta</td><td>Volume elevado de registros ou custo dos relacionamentos e da contagem distinta.</td><td>Testar períodos menores e analisar o plano de execução no banco.</td></tr>
+        </tbody></table>
+      </section>
+      <section class="section">
+        <h2 id="historico">Histórico de alterações</h2>
+        <table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody>
+          <tr><td>07/12/2026</td><td>Documentação inicial do fluxo 3.1, incluindo arquitetura, nodes, SQL, campos retornados e troubleshooting.</td><td>Kaique Tinti</td></tr>
+        </tbody></table>
+      </section>
+      <footer class="footer">Última atualização: <time id="updated"></time></footer>
+    </main>
+  </div>
+  <script src="../assets/js/app.js" defer></script>
+</body>
+</html>

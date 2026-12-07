@@ -1,236 +1,29 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>4.2 Relatório Comparativo de Liberação por Posto de Coleta</title>
-    <link rel="stylesheet" href="../assets/css/styles.css">
-</head>
-
-<body>
-    <div class="top-bar"></div>
-    <div class="app-shell">
-        <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
-            <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
-        </aside>
-        <main class="container">
-            <header class="header">
-                <h1>4.2 Relatório Comparativo de Liberação por Posto de Coleta</h1><span class="badge production">Em Produção</span>
-            </header>
-            <section class="info-grid" aria-label="Informações rápidas">
-                <div class="info-card"><strong>Área</strong><span>PCP</span></div>
-                <div class="info-card"><strong>Origem histórica</strong><span>Antigo 6.2</span></div>
-                <div class="info-card"><strong>Status</strong><span>Em Produção</span></div>
-                <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
-                <div class="info-card"><strong>Frequência / destino</strong><span>A confirmar</span></div>
-            </section>
-            <section class="section">
-                <h2 id="objetivo">Objetivo</h2>
-
-                <p>
-                    Consolidar os exames liberados com base na data de assinatura do resultado,
-                    agrupando informações por posto de coleta, convênio e tipo de atendimento,
-                    permitindo análises de faturamento, ticket médio, quantidade de exames e
-                    pacientes para consumo pelos dashboards do Power BI.
-                </p>
-            </section>
-
-
-            <section class="section">
-                <h2 id="fluxo">Fluxo n8n</h2>
-
-                <p>
-                    Nodes documentados para consolidação de indicadores de faturamento por
-                    posto de coleta e convênio para atualização dos dashboards do Power BI.
-                </p>
-
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Node</th>
-                            <th scope="col">Função</th>
-                            <th scope="col">Configurações relevantes</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Webhook</td>
-                            <td>Recebe a requisição contendo o período de consulta.</td>
-                            <td>Endpoint <code>/api/pb/6/2</code>, método POST e autenticação via Header Auth.</td>
-                        </tr>
-                        <tr>
-                            <td>MySQL</td>
-                            <td>Executa a consulta de faturamento baseada na data de assinatura dos exames.</td>
-                            <td>Filtra registros utilizando <code>DTASS</code> entre <code>dt_ini</code> e
-                                <code>dt_fin</code>.</td>
-                        </tr>
-                        <tr>
-                            <td>Code - Formatar Resultado Final</td>
-                            <td>Realiza conversões numéricas e padroniza a estrutura de retorno.</td>
-                            <td>Normaliza campos monetários, quantidades e prepara a resposta para o Power BI.</td>
-                        </tr>
-                        <tr>
-                            <td>Respond to Webhook</td>
-                            <td>Retorna os dados processados.</td>
-                            <td>Resposta em formato JSON.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-
-            <section class="section">
-                <h2 id="arquitetura">Arquitetura</h2>
-
-                <div class="flow flow-vertical" role="img"
-                    aria-label="Webhook, MySQL, Code, Respond Webhook e Power BI">
-
-                    <div class="step">Webhook</div>
-                    <span class="arrow" aria-hidden="true">↓</span>
-
-                    <div class="step">MySQL</div>
-                    <span class="arrow" aria-hidden="true">↓</span>
-
-                    <div class="step">Code</div>
-                    <span class="arrow" aria-hidden="true">↓</span>
-
-                    <div class="step">Respond Webhook</div>
-                    <span class="arrow" aria-hidden="true">↓</span>
-
-                    <div class="step">Power BI</div>
-
-                </div>
-            </section>
-
-            <section class="section">
-                <h2 id="campos">Campos retornados</h2>
-
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Campo</th>
-                            <th scope="col">Descrição</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>nome_posto</code></td>
-                            <td>Posto de coleta responsável pelos atendimentos.</td>
-                        </tr>
-                        <tr>
-                            <td><code>nome_convenio</code></td>
-                            <td>Convênio associado aos exames.</td>
-                        </tr>
-                        <tr>
-                            <td><code>tipo</code></td>
-                            <td>Tipo de atendimento: Particular ou Faturado.</td>
-                        </tr>
-                        <tr>
-                            <td><code>mes_assinatura</code></td>
-                            <td>Mês e ano da assinatura dos exames.</td>
-                        </tr>
-                        <tr>
-                            <td><code>valor</code></td>
-                            <td>Valor total calculado para o agrupamento.</td>
-                        </tr>
-                        <tr>
-                            <td><code>quantidade</code></td>
-                            <td>Quantidade de exames liberados.</td>
-                        </tr>
-                        <tr>
-                            <td><code>ticket_medio</code></td>
-                            <td>Ticket médio dos exames no agrupamento.</td>
-                        </tr>
-                        <tr>
-                            <td><code>pacientes</code></td>
-                            <td>Quantidade de pacientes distintos.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <section class="section">
-                <h2 id="regras">Regras de negócio</h2>
-
-                <ul>
-                    <li>Considera como referência a data de assinatura do exame (<code>DTASS</code>).</li>
-                    <li>Exclui exames não assinados através da condição <code>SASS &lt;&gt; 'N'</code>.</li>
-                    <li>Classifica os atendimentos em:
-                        <ul>
-                            <li><strong>Particular</strong>: convênios com <code>PART = 1</code>.</li>
-                            <li><strong>Faturado</strong>: convênios com <code>PART = 0</code>.</li>
-                        </ul>
-                    </li>
-                    <li>Calcula o valor dos exames conforme a regra de negócio definida para convênios particulares e
-                        faturados.</li>
-                    <li>Calcula o ticket médio através da divisão entre o valor total dos exames e sua quantidade
-                        ponderada.</li>
-                    <li>Consolida os dados por posto de coleta, convênio, tipo de atendimento e mês de assinatura.</li>
-                    <li>Apresenta a quantidade de pacientes distintos para cada agrupamento.</li>
-                </ul>
-            </section>
-
-            <section class="section">
-                <h2 id="troubleshooting">Troubleshooting</h2>
-
-                <table>
-                    <thead>
-                        <tr>
-                            <th scope="col">Problema</th>
-                            <th scope="col">Possível causa</th>
-                            <th scope="col">Ação recomendada</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Retorno vazio</td>
-                            <td>Não existem exames assinados no período informado.</td>
-                            <td>Validar as datas enviadas ao endpoint e executar a consulta diretamente no banco.</td>
-                        </tr>
-                        <tr>
-                            <td>Valor de faturamento divergente</td>
-                            <td>Diferenças nas tabelas de precificação ou convênios.</td>
-                            <td>Validar os registros nas tabelas <code>tb_preco_convenio</code> e
-                                <code>cad_fatura</code>.</td>
-                        </tr>
-                        <tr>
-                            <td>Ticket médio inconsistente</td>
-                            <td>Inconsistência nos valores unitários dos exames.</td>
-                            <td>Comparar os cálculos da consulta com os dados de origem.</td>
-                        </tr>
-                        <tr>
-                            <td>Quantidade de pacientes divergente</td>
-                            <td>Diferença na contabilização dos pacientes distintos.</td>
-                            <td>Validar o cálculo realizado através de <code>COUNT(DISTINCT RA)</code>.</td>
-                        </tr>
-                        <tr>
-                            <td>Erro no nó MySQL</td>
-                            <td>Falha de conexão ou indisponibilidade do banco de dados.</td>
-                            <td>Verificar credenciais, acesso e conectividade.</td>
-                        </tr>
-                        <tr>
-                            <td>Erro no nó Code</td>
-                            <td>Dados retornados com formato inesperado.</td>
-                            <td>Validar os campos retornados pela consulta SQL.</td>
-                        </tr>
-                        <tr>
-                            <td>Webhook retorna erro 401</td>
-                            <td>Falha na autenticação configurada para o endpoint.</td>
-                            <td>Validar o token utilizado pelo Power BI.</td>
-                        </tr>
-                        <tr>
-                            <td>Power BI não atualiza os dados</td>
-                            <td>Falha na chamada do endpoint ou erro no workflow.</td>
-                            <td>Consultar os logs do n8n e realizar testes manuais no endpoint.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-            <footer class="footer">Última atualização: <time id="updated"></time></footer>
-        </main>
-    </div>
-    <script src="../assets/js/app.js" defer></script>
-</body>
-
-</html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>4.2 Relatório Comparativo de Liberação por Posto de Coleta - Previa de Faturamento - Por Data de Assinatura</title><link rel="stylesheet" href="../assets/css/styles.css"></head>
+<body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container"><header class="header"><h1>4.2 Relatório Comparativo de Liberação por Posto de Coleta - Previa de Faturamento - Por Data de Assinatura</h1><span class="badge production">Em Produção</span></header><section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>PCP</span></div><div class="info-card"><strong>Origem histórica</strong><span>Banco AR, via Data Table n8n</span></div><div class="info-card"><strong>Status</strong><span>Em Produção</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div></section><nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav><section class="section"><h2 id="objetivo">Objetivo</h2><p>Disponibilizar ao Power BI o relatório comparativo de liberação por posto de coleta e convênio, por mês de assinatura, sem executar a consulta pesada ao banco AR a cada chamada.</p><p>O endpoint recebe um mês completo e lê os resultados previamente calculados na Data Table <code>pb_4_2_pacientes_liberados</code>, alimentada pelo fluxo 4.3.</p><p><strong>Regra de negócio:</strong> <code>pacientes</code> representa <code>COUNT(DISTINCT RA)</code> por agrupamento; somar pacientes de diferentes grupos não produz necessariamente um total único global.</p></section><section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Power BI / POST, Webhook, Code - Identificar Mês, Data Table - Buscar Pacientes Liberados, Code - Formatar Resposta Power BI, Respond to Webhook"><div class="step">Power BI / POST</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Identificar Mês</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Data Table - Buscar Pacientes Liberados</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Formatar Resposta Power BI</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div></div></section><section class="section"><h2 id="n8n">Fluxo n8n</h2><p>Versão definitiva baseada no workflow de teste validado no Postman e no Power BI. O antigo MySQL foi retirado do caminho de execução; a SQL original está preservada em backup.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody><tr><td>Webhook</td><td>Recebe requisição.</td><td>POST; rota <code>/api/pb/4/2</code>; Header Auth <code>Authorization BI</code>; corpo JSON com <code>dt_ini</code> e <code>dt_fin</code>; resposta via Respond to Webhook.</td></tr><tr><td>Identificar Mês</td><td>Valida as datas e determina o mês de consulta.</td><td>Aceita somente mês civil completo; produz <code>mes_assinatura</code> no formato MM/AAAA.</td></tr><tr><td>Buscar Pacientes Liberados</td><td>Consulta dados previamente gravados.</td><td>Data Table <code>pb_4_2_pacientes_liberados</code>; operação Get; filtro <code>mes_assinatura = {{ $json.mes_assinatura }}</code>; retornar todas as linhas.</td></tr><tr><td>Formatar Resposta Power BI</td><td>Seleciona e converte os oito campos.</td><td>Um item n8n por registro, sem campos internos <code>id</code>, <code>chave</code> e <code>data_atualizacao</code>.</td></tr><tr><td>Respond to Webhook</td><td>Envia a resposta.</td><td>Respond With: All Incoming Items; código HTTP 200; JSON com array de registros, sem envelope <code>responseBody</code>.</td></tr></tbody></table></section><section class="section"><h2 id="codigo">Código e consulta</h2><p><strong>Identificar Mês:</strong></p><div class="code-actions"><button type="button" data-copy-target="codigo-mes" data-copy-status="codigo-mes-status">Copiar código</button><span class="copy-status" id="codigo-mes-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="codigo-mes">const body = $input.first().json.body;
+const dt_ini = body.dt_ini;
+const dt_fin = body.dt_fin;
+const inicio = new Date(`${dt_ini}T12:00:00Z`);
+const fim = new Date(`${dt_fin}T12:00:00Z`);
+if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) throw new Error(&#x27;Datas inválidas&#x27;);
+const mes = String(inicio.getUTCMonth() + 1).padStart(2, &#x27;0&#x27;);
+const ano = inicio.getUTCFullYear();
+const ultimoDia = new Date(Date.UTC(ano, inicio.getUTCMonth() + 1, 0)).getUTCDate();
+if (dt_ini !== `${ano}-${mes}-01` || dt_fin !== `${ano}-${mes}-${String(ultimoDia).padStart(2, &#x27;0&#x27;)}`) {
+  throw new Error(&#x27;Informe um mês completo&#x27;);
+}
+return [{ json: { mes_assinatura: `${mes}/${ano}` } }];</code></pre><p><strong>Formatar Resposta Power BI:</strong></p><div class="code-actions"><button type="button" data-copy-target="codigo-resposta" data-copy-status="codigo-resposta-status">Copiar código</button><span class="copy-status" id="codigo-resposta-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="codigo-resposta">const registros = $input.all();
+return registros.map(item =&gt; {
+  const r = item.json;
+  return { json: {
+    nome_posto: r.nome_posto,
+    nome_convenio: r.nome_convenio,
+    tipo: r.tipo,
+    mes_assinatura: r.mes_assinatura,
+    valor: Number(r.valor),
+    quantidade: Number(r.quantidade),
+    ticket_medio: Number(r.ticket_medio),
+    pacientes: Number(r.pacientes)
+  }};
+});</code></pre><p><strong>Origem dos dados:</strong> não há SQL executada no 4.2 atual. O cálculo original está documentado no fluxo 4.3 e preservado no backup.</p></section><section class="section"><h2 id="campos">Campos retornados</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td><code>nome_posto</code></td><td>Código e nome do posto de coleta.</td></tr><tr><td><code>nome_convenio</code></td><td>Código e nome do convênio.</td></tr><tr><td><code>tipo</code></td><td>Particular ou Faturado, conforme cad_fatura.PART.</td></tr><tr><td><code>mes_assinatura</code></td><td>Mês de assinatura no formato MM/AAAA.</td></tr><tr><td><code>valor</code></td><td>Valor calculado na consulta de origem, incluindo regra específica para particulares.</td></tr><tr><td><code>quantidade</code></td><td>Contagem de linhas de exames no agrupamento.</td></tr><tr><td><code>ticket_medio</code></td><td>Razão arredondada entre soma de QTDACH × qexa e soma de qexa.</td></tr><tr><td><code>pacientes</code></td><td>Contagem distinta de RA dentro de cada posto, convênio, tipo e mês.</td></tr></tbody></table></section><section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody><tr><td>Mês sem registros</td><td>Mês ainda não carregado na Data Table.</td><td>Verificar o fluxo 4.3 e a existência de linhas para o mês solicitado.</td></tr><tr><td>Erro “Informe um mês completo”</td><td>Datas não correspondem ao primeiro e último dia do mesmo mês.</td><td>Enviar <code>dt_ini</code> e <code>dt_fin</code> de um mês civil completo.</td></tr><tr><td>Erro de autenticação</td><td>Header Auth ausente ou inválido.</td><td>Conferir a credencial Authorization BI.</td></tr><tr><td>Campos ou tipos inesperados</td><td>Mapeamento da Data Table ou conversão no Code.</td><td>Conferir as oito colunas e o node Formatar Resposta Power BI.</td></tr><tr><td>Dados desatualizados</td><td>Execução do 4.3 falhou ou não terminou.</td><td>Consultar Executions do 4.3 e <code>data_atualizacao</code>.</td></tr><tr><td>Pacientes somados divergentes</td><td>Um RA pode constar em mais de um grupo.</td><td>Não somar contagens distintas de grupos para obter pacientes únicos globais.</td></tr><tr><td>Power BI não atualiza</td><td>Erro no endpoint ou na resposta JSON.</td><td>Testar o POST no Postman e verificar as execuções do 4.2.</td></tr></tbody></table></section><section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>07/12/2026</td><td>Substituição da consulta SQL síncrona por leitura da Data Table; validação do webhook e atualização no Power BI.</td><td>Kaique Tinti</td></tr><tr><td>07/12/2026</td><td>Documentação da arquitetura definitiva do fluxo 4.2.</td><td>Kaique Tinti</td></tr></tbody></table></section><footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>

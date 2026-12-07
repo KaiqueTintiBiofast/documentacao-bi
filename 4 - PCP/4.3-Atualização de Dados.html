@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>4.3 Atualização de Dados</title><link rel="stylesheet" href="../assets/css/styles.css"></head>
+<body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container"><header class="header"><h1>4.3 Atualização de Dados</h1><span class="badge production">Em Produção</span></header><section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>PCP</span></div><div class="info-card"><strong>Origem histórica</strong><span>Banco AR SaveInCloud</span></div><div class="info-card"><strong>Status</strong><span>Em Produção</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Diária às 03h / Data Table n8n</span></div></section><nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav><section class="section"><h2 id="objetivo">Objetivo</h2><p>Pré-calcular mensalmente o relatório de liberação por posto de coleta e convênio a partir do banco AR e gravar os resultados na Data Table nativa do n8n para consumo rápido pelo fluxo 4.2.</p><p>O processamento pesado ocorre fora da requisição do Power BI. O fluxo preserva os cálculos de valores, quantidade, ticket médio e pacientes distintos por agrupamento.</p></section><section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Schedule Trigger (03h) / Manual Trigger, Code - Definir Período, MySQL - Banco AR, Code - Preparar Dados Data Table, Code - Validar Dados do Mês, Data Table - Upsert, pb_4_2_pacientes_liberados → PB 4.2"><div class="step">Schedule Trigger (03h) / Manual Trigger</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Definir Período</div><span class="arrow" aria-hidden="true">↓</span><div class="step">MySQL - Banco AR</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Preparar Dados Data Table</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Validar Dados do Mês</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Data Table - Upsert</div><span class="arrow" aria-hidden="true">↓</span><div class="step">pb_4_2_pacientes_liberados → PB 4.2</div></div></section><section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O agendamento foi configurado para execução diária às 03h, no fuso do workflow. A consulta histórica de novembro/2026 retornou 367 registros e levou cerca de 4min30s; a execução é feita em segundo plano.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody><tr><td>Schedule Trigger</td><td>Dispara atualização diária.</td><td>Todos os dias às 03h; verificar fuso <code>America/Sao_Paulo</code>.</td></tr><tr><td>Manual Trigger</td><td>Permite testes e recálculos manuais.</td><td>Manter disponível para manutenção.</td></tr><tr><td>Definir Período</td><td>Seleciona mês de referência.</td><td>Dia 2: mês anterior; demais dias: mês corrente; datas no formato AAAA-MM-DD.</td></tr><tr><td>Consultar Pacientes Liberados AR (MySQL)</td><td>Executa a SQL original no AR.</td><td>Credencial <code>Banco AR SaveInCloud</code>; parâmetros <code>dt_ini</code> e <code>dt_fin</code>.</td></tr><tr><td>Preparar Dados Data Table</td><td>Padroniza campos e chave.</td><td>Gera <code>chave</code> por mês/posto/convênio/tipo; converte indicadores e registra atualização.</td></tr><tr><td>Validar Dados do Mês</td><td>Verifica a saída antes da gravação.</td><td>Exige itens, um único mês e campos de identificação preenchidos.</td></tr><tr><td>Salvar Pacientes Liberados</td><td>Grava os registros.</td><td>Data Table <code>pb_4_2_pacientes_liberados</code>; Row / Upsert; Must Match por <code>chave</code>; Map Automatically.</td></tr></tbody></table></section><section class="section"><h2 id="sql">SQL</h2><p>Consulta original preservada, com cálculo de valores financeiros, filtro de assinatura <code>DTASS</code> e <code>COUNT(DISTINCT a2.RA)</code>. As datas são recebidas do Code anterior, não de um webhook.</p><div class="code-actions"><button type="button" data-copy-target="sql-query" data-copy-status="sql-query-status">Copiar código</button><span class="copy-status" id="sql-query-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="sql-query">SELECT
+    CONCAT(a2.COLETA, &#x27; - &#x27;, a2.NOMECOL) AS nome_posto,
+    CONCAT(a2.CONVENIO, &#x27; - &#x27;, a2.NOMECON) AS nome_convenio,
+    CASE WHEN cf.PART = 1 THEN &#x27;Particular&#x27;
+         WHEN cf.PART = 0 THEN &#x27;Faturado&#x27;
+         ELSE 0 END AS Tipo,
+    DATE_FORMAT(b.DTASS, &#x27;%m/%Y&#x27;) AS MesAssinatura,
+    SUM(CASE
+        WHEN cf.PART = 1 THEN IFNULL(cce.valor_exame, 2) * b.qexa
+        WHEN cf.PART = 0 THEN c.QTDACH * b.qexa
+        ELSE 0 END) AS Valor,
+    COUNT(*) AS Quantidade,
+    ROUND(SUM(c.QTDACH * b.qexa) / SUM(b.qexa), 2) AS `Ticket Médio`,
+    COUNT(DISTINCT a2.RA) AS Pacientes
+FROM cad_pac a2
+INNER JOIN exames b USE INDEX(i_exames3)
+    ON b.RA = a2.RA AND b.SASS &lt;&gt; &#x27;N&#x27;
+INNER JOIN cad_posto cp ON cp.POSTO = a2.COLETA
+INNER JOIN tb_preco_convenio c
+    ON c.convenio = a2.CONVENIO AND c.MNEUMONICO = b.MNEUMONICO
+INNER JOIN cad_fatura cf ON cf.CODIGO = a2.CONVENIO
+INNER JOIN cad_exame ce ON ce.MNEU = c.MNEUMONICO
+INNER JOIN cad_setor cs ON cs.id_setor = ce.ID_SETOR
+LEFT JOIN caixa_comanda cc ON cc.RA = b.RA
+LEFT JOIN vw_caixa_comanda_exame cce
+    ON cce.cd_caixa_comanda = cc.cd_caixa_comanda
+    AND cce.pai = ce.MNEU AND cce.incluso = 1
+WHERE b.DTASS BETWEEN
+    &#x27;{{ $json.dt_ini }} 00:00:00&#x27;
+    AND &#x27;{{ $json.dt_fin }} 23:59:59&#x27;
+GROUP BY nome_posto, nome_convenio, Tipo, MesAssinatura
+ORDER BY MesAssinatura, nome_posto, nome_convenio;</code></pre></section><section class="section"><h2 id="codigo">Códigos dos nodes</h2><p><strong>Definir Período:</strong></p><div class="code-actions"><button type="button" data-copy-target="codigo-periodo" data-copy-status="codigo-periodo-status">Copiar código</button><span class="copy-status" id="codigo-periodo-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="codigo-periodo">const hoje = new Date();
+const ano = hoje.getFullYear();
+const mes = hoje.getMonth();
+const dia = hoje.getDate();
+const mesReferencia = dia === 2 ? mes - 1 : mes;
+const inicio = new Date(ano, mesReferencia, 1);
+const fim = new Date(ano, mesReferencia + 1, 0);
+function formatar(data) {
+  const a = data.getFullYear();
+  const m = String(data.getMonth() + 1).padStart(2, &#x27;0&#x27;);
+  const d = String(data.getDate()).padStart(2, &#x27;0&#x27;);
+  return `${a}-${m}-${d}`;
+}
+return [{ json: { dt_ini: formatar(inicio), dt_fin: formatar(fim) } }];</code></pre><p><strong>Preparar Dados Data Table:</strong></p><div class="code-actions"><button type="button" data-copy-target="codigo-preparar" data-copy-status="codigo-preparar-status">Copiar código</button><span class="copy-status" id="codigo-preparar-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="codigo-preparar">const registros = $input.all();
+return registros.map(item =&gt; {
+  const r = item.json;
+  const nome_posto = r.nome_posto;
+  const nome_convenio = r.nome_convenio;
+  const tipo = r.Tipo;
+  const mes_assinatura = r.MesAssinatura;
+  return { json: {
+    chave: [mes_assinatura, nome_posto, nome_convenio, tipo].join(&#x27;|&#x27;),
+    nome_posto, nome_convenio, tipo, mes_assinatura,
+    valor: Number(r.Valor ?? 0),
+    quantidade: Number(r.Quantidade ?? 0),
+    ticket_medio: Number(r[&#x27;Ticket Médio&#x27;] ?? 0),
+    pacientes: Number(r.Pacientes ?? 0),
+    data_atualizacao: new Date().toISOString()
+  }};
+});</code></pre><p><strong>Validar Dados do Mês:</strong></p><div class="code-actions"><button type="button" data-copy-target="codigo-validar" data-copy-status="codigo-validar-status">Copiar código</button><span class="copy-status" id="codigo-validar-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="codigo-validar">const registros = $input.all();
+if (registros.length === 0) throw new Error(&#x27;Nenhum registro retornado pelo AR.&#x27;);
+const meses = [...new Set(registros.map(item =&gt; item.json.mes_assinatura))];
+if (meses.length !== 1) throw new Error(`Foram encontrados meses diferentes: ${meses.join(&#x27;, &#x27;)}`);
+for (const item of registros) {
+  const r = item.json;
+  if (!r.chave || !r.nome_posto || !r.nome_convenio || !r.mes_assinatura)
+    throw new Error(&#x27;Registro com campos obrigatórios ausentes.&#x27;);
+}
+return registros;</code></pre></section><section class="section"><h2 id="campos">Campos armazenados</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td><code>nome_posto</code></td><td>Código e nome do posto de coleta.</td></tr><tr><td><code>nome_convenio</code></td><td>Código e nome do convênio.</td></tr><tr><td><code>tipo</code></td><td>Particular ou Faturado, conforme cad_fatura.PART.</td></tr><tr><td><code>mes_assinatura</code></td><td>Mês de assinatura no formato MM/AAAA.</td></tr><tr><td><code>valor</code></td><td>Valor calculado na consulta de origem, incluindo regra específica para particulares.</td></tr><tr><td><code>quantidade</code></td><td>Contagem de linhas de exames no agrupamento.</td></tr><tr><td><code>ticket_medio</code></td><td>Razão arredondada entre soma de QTDACH × qexa e soma de qexa.</td></tr><tr><td><code>pacientes</code></td><td>Contagem distinta de RA dentro de cada posto, convênio, tipo e mês.</td></tr><tr><td><code>chave</code></td><td>Identificador composto de mês, posto, convênio e tipo, usado pelo Upsert.</td></tr><tr><td><code>data_atualizacao</code></td><td>Data/hora da gravação ou atualização do registro.</td></tr></tbody></table></section><section class="section"><h2 id="regras">Regras de atualização</h2><p><strong>Período:</strong> do primeiro ao último dia do mês civil. No dia 2, o mês anterior é recalculado; nos demais dias, o mês corrente. Os dados são mantidos a partir de novembro/2026.</p><p><strong>Persistência:</strong> operação Upsert, sem exclusão. Registros existentes são atualizados por <code>chave</code>; novos são inseridos. Se um registro desaparecer da origem, permanecerá na Data Table até tratamento manual, conforme decisão operacional.</p><p><strong>Limitação:</strong> meses anteriores podem sofrer correções retroativas após o dia 2; nesse caso, executar recálculo manual. A atualização não é transacional entre todos os registros.</p></section><section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody><tr><td>Consulta demora vários minutos</td><td>JOINs e agregações sobre grande volume do AR.</td><td>Manter processamento agendado; verificar Executions e não usar SQL pesada no webhook 4.2.</td></tr><tr><td>Erro de SQL</td><td>Expressões incorretas, WHERE duplicado ou parâmetros inválidos.</td><td>Conferir query e saída de Definir Período.</td></tr><tr><td>Coluna desconhecida na Data Table</td><td>Nome da coluna ausente ou diferente.</td><td>Conferir <code>data_atualizacao</code> e demais colunas na tabela.</td></tr><tr><td>Registros duplicados</td><td>Chave ou condição de Upsert incorreta.</td><td>Conferir Must Match por <code>chave</code>.</td></tr><tr><td>Registros antigos persistem</td><td>Upsert não exclui linhas ausentes na origem.</td><td>Verificar consistência e tratar manualmente se necessário; exclusão automática não habilitada.</td></tr><tr><td>Mês não atualizado</td><td>Agendamento não executou ou SQL falhou.</td><td>Verificar Schedule Trigger, fuso horário e histórico de Executions.</td></tr><tr><td>Mês anterior desatualizado</td><td>Correção retroativa após o dia 2.</td><td>Recalcular manualmente o mês necessário.</td></tr><tr><td>Soma de pacientes diferente do total único</td><td>Mesmo RA aparece em diferentes grupos.</td><td>Usar contagem distinta na granularidade correta.</td></tr></tbody></table></section><section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>07/12/2026</td><td>Criação do fluxo auxiliar de atualização e carga de novembro e dezembro/2026 na Data Table.</td><td>Kaique Tinti</td></tr><tr><td>07/12/2026</td><td>Configuração do Upsert, validação dos dados e agendamento diário com recálculo do mês anterior no dia 2.</td><td>Kaique Tinti</td></tr><tr><td>07/12/2026</td><td>Documentação do fluxo 4.3.</td><td>Kaique Tinti</td></tr></tbody></table></section><footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>

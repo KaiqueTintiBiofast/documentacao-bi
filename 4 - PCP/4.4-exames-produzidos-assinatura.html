@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>4.4 Relatório de Exames Produzidos - Por Data de Assinatura</title><link rel="stylesheet" href="../assets/css/styles.css"></head>
+<body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container">
+<header class="header"><h1>4.4 Relatório de Exames Produzidos - Por Data de Assinatura</h1><span class="badge production">Em Produção</span></header>
+<section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>PCP</span></div><div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div><div class="info-card"><strong>Status</strong><span>Em Produção</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div></section>
+<nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav>
+<section class="section"><h2 id="objetivo">Objetivo</h2><p>Consultar os exames produzidos por data de assinatura no banco AR, consolidando a quantidade por mês de assinatura, mês de cadastro, posto de coleta, setor, código e descrição do exame e unidade realizadora.</p><p>Disponibilizar os resultados em um endpoint JSON para análise da produção no Power BI. A consulta também calcula um valor financeiro, mas esse campo não é enviado pelo Code atual.</p></section>
+<section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Webhook, MySQL, Code, Respond to Webhook e Power BI"><div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Power BI</div></div></section>
+<section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O fluxo recebe as datas, executa uma consulta agregada, seleciona os campos da resposta e devolve um array JSON.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody>
+<tr><td>Webhook - PB 4.4 Relatório de Exames Produzidos - Por data de Assinatura</td><td>Recebe a requisição.</td><td>Método POST; rota <code>/api/pb/4/4</code>; Header Auth: <code>Authorization BI</code>; body: <code>dt_ini</code> e <code>dt_fin</code>.</td></tr>
+<tr><td>MySQL - PB 4.4 Relatório de Exames Produzidos - Por data de Assinatura</td><td>Consulta e agrupa os exames assinados.</td><td>Banco AR SaveInCloud; filtro <code>DTASS</code> entre as datas informadas; condição <code>SASS &lt;&gt; 'N'</code>; índice <code>i_exames3</code>.</td></tr>
+<tr><td>Code - Formatar Resultado Final</td><td>Seleciona os campos de produção.</td><td>Retorna oito campos: datas, posto, setor, exame, unidade realizadora e quantidade. Não inclui o campo <code>Valor</code> do SQL.</td></tr>
+<tr><td>Respond to Webhook - PB 4.4</td><td>Envia os registros ao consumidor.</td><td>Formato JSON; expressão <code>{{ $input.all().map(item =&gt; item.json) }}</code>.</td></tr>
+</tbody></table></section>
+<section class="section"><h2 id="sql">SQL</h2><p>A unidade realizadora segue a prioridade: nome do exame de apoio, código <code>FPAG = '001'</code> identificado como NTO ou nome do posto executante. A quantidade é calculada por <code>COUNT(*)</code> após os relacionamentos, não necessariamente pelo total de exames únicos.</p><div class="code-actions"><button type="button" data-copy-target="sql-query" data-copy-status="sql-copy-status">Copiar SQL</button><span class="copy-status" id="sql-copy-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="sql-query">SELECT
+    DATE_FORMAT(b.DTASS, '%m/%Y') AS data_assinatura,
+    DATE_FORMAT(a2.DATAENTRADA, '%m/%Y') AS data_cadastro,
+    CONCAT(a2.COLETA, ' - ', a2.NOMECOL) AS nome_posto,
+    cs.nome AS setor,
+    b.MNEUMONICO AS cod_exame,
+    ce.NOME AS desc_exame,
+    #cp2.NOME AS posto_executante,
+    CASE
+        WHEN ea.NOME IS NOT NULL THEN ea.NOME
+        WHEN b.FPAG = '001' THEN 'NTO'
+        ELSE cp2.NOME
+    END AS UNIDADE_REALIZADORA,
+    SUM(
+        CASE
+            WHEN cf.PART = 1 THEN IFNULL(cce.valor_exame, 2) * b.qexa
+            WHEN cf.PART = 0 THEN c.QTDACH * b.qexa
+            ELSE 0
+        END
+    ) AS 'Valor',
+    COUNT(*) AS 'Quantidade'
+FROM cad_pac a2
+INNER JOIN exames b USE INDEX(i_exames3)
+    ON b.RA = a2.RA
+   AND b.SASS &lt;&gt; 'N'
+INNER JOIN cad_posto cp
+    ON cp.POSTO = a2.coleta
+INNER JOIN cad_posto cp2
+    ON cp2.POSTO = b.fpag
+INNER JOIN tb_preco_convenio c
+    ON c.convenio = a2.convenio
+   AND c.MNEUMONICO = b.MNEUMONICO
+INNER JOIN cad_fatura cf
+    ON cf.CODIGO = a2.CONVENIO
+INNER JOIN cad_exame ce
+    ON ce.MNEU = c.MNEUMONICO
+INNER JOIN cad_setor cs
+    ON cs.id_setor = ce.ID_SETOR
+LEFT JOIN caixa_comanda cc
+    ON cc.ra = b.ra
+LEFT JOIN vw_caixa_comanda_exame cce
+    ON cce.cd_caixa_comanda = cc.cd_caixa_comanda
+   AND cce.pai = ce.mneu
+   AND cce.incluso = 1
+LEFT JOIN arxapoio.vw_exame_apoio ea
+    ON ea.RA = b.RA
+   AND ea.PAI = b.MNEUMONICO
+WHERE b.DTASS BETWEEN
+    '{{ $json.body.dt_ini }} 00:00:00'
+    AND '{{ $json.body.dt_fin }} 23:59:59'
+GROUP BY
+    `data_cadastro`, `data_assinatura`, `nome_posto`,
+    `setor`, `cod_exame`, `desc_exame`, UNIDADE_REALIZADORA
+ORDER BY
+    `data_assinatura`, `nome_posto`, `setor`,
+    `cod_exame`, `desc_exame`;</code></pre></section>
+<section class="section"><h2 id="campos">Campos retornados</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody>
+<tr><td><code>data_assinatura</code></td><td>Mês e ano da assinatura do exame, formato MM/AAAA.</td></tr>
+<tr><td><code>data_cadastro</code></td><td>Mês e ano do cadastro do atendimento, formato MM/AAAA.</td></tr>
+<tr><td><code>nome_posto</code></td><td>Código e nome do posto de coleta.</td></tr>
+<tr><td><code>setor</code></td><td>Nome do setor associado ao exame.</td></tr>
+<tr><td><code>cod_exame</code></td><td>Código do exame (<code>MNEUMONICO</code>).</td></tr>
+<tr><td><code>desc_exame</code></td><td>Nome do exame no cadastro.</td></tr>
+<tr><td><code>UNIDADE_REALIZADORA</code></td><td>Nome da unidade de apoio, NTO ou posto executante, conforme a regra CASE.</td></tr>
+<tr><td><code>Quantidade</code></td><td>Contagem de linhas após os JOINs em cada agrupamento.</td></tr>
+</tbody></table><p><strong>Campo calculado no SQL, mas não retornado pelo Code:</strong> <code>Valor</code>, soma dos valores de exames com regras distintas para particular e faturado.</p></section>
+<section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody>
+<tr><td>Valor não aparece no Power BI</td><td>O Code não inclui <code>Valor</code> no JSON final.</td><td>Adicionar o campo ao Code somente se o relatório precisar dele.</td></tr>
+<tr><td>Quantidade diferente do número de exames únicos</td><td><code>COUNT(*)</code> conta linhas após os JOINs, que podem multiplicar registros.</td><td>Verificar a cardinalidade dos relacionamentos e a regra de contagem.</td></tr>
+<tr><td>Unidade realizadora inesperada</td><td>O CASE prioriza o nome do exame de apoio e depois NTO.</td><td>Validar <code>vw_exame_apoio</code>, <code>FPAG</code> e <code>cad_posto</code>.</td></tr>
+<tr><td>Exames ausentes</td><td>O INNER JOIN com <code>cad_posto cp2</code> exige correspondência para <code>b.fpag</code>, mesmo quando a regra CASE poderia indicar apoio ou NTO.</td><td>Verificar o cadastro de posto executante e os relacionamentos obrigatórios.</td></tr>
+<tr><td>Consulta sem resultados</td><td>Período sem assinatura ou exames excluídos por <code>SASS = 'N'</code>.</td><td>Validar <code>dt_ini</code>, <code>dt_fin</code>, <code>DTASS</code> e <code>SASS</code>.</td></tr>
+<tr><td>Valor financeiro divergente</td><td>Para particulares, <code>IFNULL(valor_exame, 2)</code> utiliza 2 quando o valor é nulo.</td><td>Confirmar se o valor substituto faz parte da regra de negócio.</td></tr>
+<tr><td>Meses fora de ordem cronológica</td><td>As datas são formatadas como texto MM/AAAA.</td><td>Criar uma chave de ordenação cronológica no Power BI.</td></tr>
+<tr><td>Erro de autenticação</td><td>Header Auth ausente ou inválido.</td><td>Conferir a credencial Authorization BI.</td></tr>
+<tr><td>Erro ou lentidão no MySQL</td><td>Falha de conexão ou alto custo dos JOINs.</td><td>Conferir Banco AR SaveInCloud e testar períodos menores.</td></tr>
+<tr><td>Falha na atualização do Power BI</td><td>Erro no endpoint ou alteração do JSON.</td><td>Testar o POST e verificar a saída de cada node.</td></tr>
+</tbody></table></section>
+<section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>07/12/2026</td><td>Documentação inicial do fluxo 4.4, incluindo arquitetura, nodes, SQL, campos retornados e troubleshooting.</td><td>Kaique Tinti</td></tr></tbody></table></section>
+<footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>
