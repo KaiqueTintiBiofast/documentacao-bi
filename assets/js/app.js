@@ -27,7 +27,7 @@ const workflowAreas = [
         icon: "",
         path: "3 - Faturamento/",
         workflows: [
-            { file: "3.1-Faturamento - Status por Data de Entrada [%Valor] - por Convênio.html", title: "3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio" },
+            { file: "3.1-Faturamento-Status-por-Data-de-Entrada-[%Valor]-por-Convênio.html", title: "3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio" },
             { file: "3.2-particular-exames.html", title: "3.2 Particular - Exames" }
         ]
     },
@@ -169,7 +169,8 @@ function createElement(tagName, className, textContent) {
  * Cria um caminho para um workflow.
  */
 function getWorkflowPath(root, area, workflow) {
-    return `${root || ""}${area.path || ""}${workflow.file}`;
+    const file = workflow.file.replace(/%/g, "%25");
+    return `${root || ""}${area.path || ""}${file}`;
 }
 
 /**
