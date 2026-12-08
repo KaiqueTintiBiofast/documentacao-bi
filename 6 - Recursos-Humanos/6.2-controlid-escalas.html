@@ -36,7 +36,8 @@
       <section class="section">
         <h2 id="objetivo">Objetivo</h2>
         <p>Consultar as escalas ativas do ControlID/RHID, extrair seus identificadores e nomes e manter a Data Table
-          <code>escalas</code> do n8n atualizada por meio de operação <code>upsert</code>.</p>
+          <code>escalas</code> do n8n atualizada por meio de operação <code>upsert</code>.
+        </p>
         <p>O fluxo é executado automaticamente, sem Webhook e sem SQL. A tabela resultante pode servir como cadastro de
           referência para relacionar o identificador de escala atual dos funcionários com o nome da escala.</p>
       </section>
@@ -79,7 +80,8 @@
               <td>Busca a lista de escalas ativas.</td>
               <td>
                 <code>GET https://www.rhid.com.br/v2/customerdb/shift.svc/a_status_reduced/ativo?start=0&amp;length=500</code>;
-                headers <code>Authorization: Bearer</code>, <code>Content-Type</code> e <code>x-cid-rhid</code>.</td>
+                headers <code>Authorization: Bearer</code>, <code>Content-Type</code> e <code>x-cid-rhid</code>.
+              </td>
             </tr>
             <tr>
               <td>Code in JavaScript</td>

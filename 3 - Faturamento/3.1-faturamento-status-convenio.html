@@ -1,14 +1,106 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</title><link rel="stylesheet" href="../assets/css/styles.css"><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=TzO6SeaFhfl8X0Matc7dTxkxT372QizNFFxFc7iTb8bA0sh48tjdWBLiaHZdnSgfma4spNuVBqBFNuFE9xINf94TY9CKz5-MNnaUJpVO6F_axJ78hdbQppU78Ra8cIJg9vnND_g7HzgVS6MUaEgi0zpqIQwK3TUw15hLfx25TNMkaiWEQxArBJSvT4FHCJ6zmKMGEpEETYUdEhzaRdoaAA9xTfB0VXzm3J8iQjUy1M2vaQxp-UthFfl9V9bLjkaNfspoKKoUXeA6RvD5jiBzgOWZbvpCX5jQU8pTuiK00tQ" charset="UTF-8"></script></head>
-<body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container">
-<header class="header"><h1>3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</h1><span class="badge production">Em Produção</span></header>
-<section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Faturamento</span></div><div class="info-card"><strong>Origem histórica</strong><span>Não informada no fluxo</span></div><div class="info-card"><strong>Status</strong><span>Em Produção</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div></section>
-<nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav>
-<section class="section"><h2 id="objetivo">Objetivo</h2><p>Consultar o status dos exames por convênio, considerando a data de entrada do atendimento (<code>cad_pac.DATAENTRADA</code>), e disponibilizar as contagens por endpoint JSON para o Power BI.</p><p>O fluxo classifica os exames em categorias como FATURADO, OMITIDO, NÃO REALIZADO, EM ANDAMENTO, NOVA COLETA, DEVE, AGUARDANDO AUTORIZAÇÃO, DIGITADO e ASSINADO, com tratamento adicional pela função <code>fc_retorna_status</code>.</p><p><strong>Regra de negócio:</strong> <code>quantidade</code> conta linhas de exames dentro de cada convênio e status; não é uma contagem distinta de pacientes nem uma medida de valor financeiro. Apesar de <code>[%Valor]</code> constar no nome do workflow, a SQL exportada não calcula percentuais ou valores.</p></section>
-<section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Webhook, MySQL, Code, Respond to Webhook e Power BI"><div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Power BI</div></div></section>
-<section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O workflow exportado está ativo, utiliza fuso <code>America/Sao_Paulo</code> e recebe o período via POST.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody><tr><td>Webhook - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td><td>Recebe datas para a consulta.</td><td>POST; rota <code>/api/pb/3/1</code>; Header Auth <code>Authorization BI</code>; body <code>dt_ini</code> e <code>dt_fin</code>; resposta pelo node Respond to Webhook.</td></tr><tr><td>MySQL - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td><td>Calcula status e contagens por convênio.</td><td>Credencial <code>Banco AR SaveInCloud</code>; filtro por <code>cad_pac.DATAENTRADA</code>; usa <code>COUNT(*)</code> e regras CASE.</td></tr><tr><td>Code - Formatar Resultado Final</td><td>Mapeia campos para o formato de consumo.</td><td>Produz <code>responseBody</code> e <code>total_linhas</code>; campos <code>cd_convenio</code>, <code>nm_convenio</code>, <code>status</code> e <code>quantidade</code>.</td></tr><tr><td>Respond to Webhook - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td><td>Envia os registros ao Power BI.</td><td>Respond With JSON; expressão <code>{{ JSON.stringify($json.responseBody) }}</code>.</td></tr></tbody></table></section>
-<section class="section"><h2 id="sql">SQL</h2><p>SQL extraída do node MySQL do workflow enviado. O campo <code>Status</code> é calculado por CASE e ordenado segundo uma prioridade operacional. A data é filtrada em <code>cad_pac.DATAENTRADA</code>.</p><p>Consulta executada:</p><div class="code-actions"><button type="button" data-copy-target="sql-query" data-copy-status="sql-query-status">Copiar código</button><span class="copy-status" id="sql-query-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="sql-query">SELECT  cd_convenio, nm_convenio, STATUS 'Status', COUNT(*) Quantidade FROM(
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="text/javascript"
+    src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=TzO6SeaFhfl8X0Matc7dTxkxT372QizNFFxFc7iTb8bA0sh48tjdWBLiaHZdnSgfma4spNuVBqBFNuFE9xINf94TY9CKz5-MNnaUJpVO6F_axJ78hdbQppU78Ra8cIJg9vnND_g7HzgVS6MUaEgi0zpqIQwK3TUw15hLfx25TNMkaiWEQxArBJSvT4FHCJ6zmKMGEpEETYUdEhzaRdoaAA9xTfB0VXzm3J8iQjUy1M2vaQxp-UthFfl9V9bLjkaNfspoKKoUXeA6RvD5jiBzgOWZbvpCX5jQU8pTuiK00tQ"
+    charset="UTF-8"></script>
+</head>
+
+<body>
+  <div class="top-bar"></div>
+  <div class="app-shell">
+    <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+      <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+    </aside>
+    <main class="container">
+      <header class="header">
+        <h1>3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</h1><span class="badge production">Em
+          Produção</span>
+      </header>
+      <section class="info-grid" aria-label="Informações rápidas">
+        <div class="info-card"><strong>Área</strong><span>Faturamento</span></div>
+        <div class="info-card"><strong>Origem histórica</strong><span>Não informada no fluxo</span></div>
+        <div class="info-card"><strong>Status</strong><span>Em Produção</span></div>
+        <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+        <div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div>
+      </section>
+      <nav class="summary" aria-label="Sumário da página">
+        <h2>Sumário</h2>
+        <ul id="summary-list"></ul>
+      </nav>
+      <section class="section">
+        <h2 id="objetivo">Objetivo</h2>
+        <p>Consultar o status dos exames por convênio, considerando a data de entrada do atendimento
+          (<code>cad_pac.DATAENTRADA</code>), e disponibilizar as contagens por endpoint JSON para o Power BI.</p>
+        <p>O fluxo classifica os exames em categorias como FATURADO, OMITIDO, NÃO REALIZADO, EM ANDAMENTO, NOVA COLETA,
+          DEVE, AGUARDANDO AUTORIZAÇÃO, DIGITADO e ASSINADO, com tratamento adicional pela função
+          <code>fc_retorna_status</code>.</p>
+        <p><strong>Regra de negócio:</strong> <code>quantidade</code> conta linhas de exames dentro de cada convênio e
+          status; não é uma contagem distinta de pacientes nem uma medida de valor financeiro. Apesar de
+          <code>[%Valor]</code> constar no nome do workflow, a SQL exportada não calcula percentuais ou valores.</p>
+      </section>
+      <section class="section">
+        <h2 id="arquitetura">Arquitetura</h2>
+        <div class="flow flow-vertical" role="img" aria-label="Webhook, MySQL, Code, Respond to Webhook e Power BI">
+          <div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Power BI</div>
+        </div>
+      </section>
+      <section class="section">
+        <h2 id="n8n">Fluxo n8n</h2>
+        <p>O workflow exportado está ativo, utiliza fuso <code>America/Sao_Paulo</code> e recebe o período via POST.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Node</th>
+              <th scope="col">Função</th>
+              <th scope="col">Configurações relevantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Webhook - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td>
+              <td>Recebe datas para a consulta.</td>
+              <td>POST; rota <code>/api/pb/3/1</code>; Header Auth <code>Authorization BI</code>; body
+                <code>dt_ini</code> e <code>dt_fin</code>; resposta pelo node Respond to Webhook.</td>
+            </tr>
+            <tr>
+              <td>MySQL - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td>
+              <td>Calcula status e contagens por convênio.</td>
+              <td>Credencial <code>Banco AR SaveInCloud</code>; filtro por <code>cad_pac.DATAENTRADA</code>; usa
+                <code>COUNT(*)</code> e regras CASE.</td>
+            </tr>
+            <tr>
+              <td>Code - Formatar Resultado Final</td>
+              <td>Mapeia campos para o formato de consumo.</td>
+              <td>Produz <code>responseBody</code> e <code>total_linhas</code>; campos <code>cd_convenio</code>,
+                <code>nm_convenio</code>, <code>status</code> e <code>quantidade</code>.</td>
+            </tr>
+            <tr>
+              <td>Respond to Webhook - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td>
+              <td>Envia os registros ao Power BI.</td>
+              <td>Respond With JSON; expressão <code>{{ JSON.stringify($json.responseBody) }}</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="sql">SQL</h2>
+        <p>SQL extraída do node MySQL do workflow enviado. O campo <code>Status</code> é calculado por CASE e ordenado
+          segundo uma prioridade operacional. A data é filtrada em <code>cad_pac.DATAENTRADA</code>.</p>
+        <p>Consulta executada:</p>
+        <div class="code-actions"><button type="button" data-copy-target="sql-query"
+            data-copy-status="sql-query-status">Copiar código</button><span class="copy-status" id="sql-query-status"
+            role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="sql-query">SELECT  cd_convenio, nm_convenio, STATUS 'Status', COUNT(*) Quantidade FROM(
 SELECT cf.CODIGO cd_convenio, cf.NOME nm_convenio, b.`STATUS` st,
 case
 when b.`sfat` &lt;&gt; 'N' then 'FATURADO'
@@ -52,8 +144,17 @@ WHEN STATUS = 'NOVA COLETA' then 4
 WHEN STATUS = 'DIGITADO' then 5
 WHEN STATUS = 'ASSINADO' then 6
 WHEN STATUS = 'FATURADO' then 7
-ELSE 8 END, cd_convenio, nm_convenio</code></pre></section>
-<section class="section"><h2 id="codigo">Code - Formatar Resultado Final</h2><p>Código JavaScript conforme export do workflow. O resultado é encapsulado em <code>responseBody</code> para o node de resposta.</p><p>Código do node:</p><div class="code-actions"><button type="button" data-copy-target="js-query" data-copy-status="js-query-status">Copiar código</button><span class="copy-status" id="js-query-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="js-query">// Code node: Formatar Resultado Final
+ELSE 8 END, cd_convenio, nm_convenio</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="codigo">Code - Formatar Resultado Final</h2>
+        <p>Código JavaScript conforme export do workflow. O resultado é encapsulado em <code>responseBody</code> para o
+          node de resposta.</p>
+        <p>Código do node:</p>
+        <div class="code-actions"><button type="button" data-copy-target="js-query"
+            data-copy-status="js-query-status">Copiar código</button><span class="copy-status" id="js-query-status"
+            role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="js-query">// Code node: Formatar Resultado Final
 // Objetivo: preparar resposta em ARRAY RAIZ para consumo no Power BI
 // Entrada esperada: retorno do MySQL com campos:
 // cd_convenio, nm_convenio, Status/status/STATUS, Quantidade/quantidade
@@ -97,8 +198,126 @@ return [
       total_linhas: dados.length,
     },
   },
-];</code></pre></section>
-<section class="section"><h2 id="campos">Campos retornados</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td><code>cd_convenio</code></td><td>Código do convênio, proveniente de <code>cad_fatura.CODIGO</code>.</td></tr><tr><td><code>nm_convenio</code></td><td>Nome do convênio, proveniente de <code>cad_fatura.NOME</code>.</td></tr><tr><td><code>status</code></td><td>Categoria de status derivada das regras de exames e, quando necessário, de <code>fc_retorna_status</code>.</td></tr><tr><td><code>quantidade</code></td><td>Quantidade de linhas de exames por convênio e status, calculada por <code>COUNT(*)</code>.</td></tr></tbody></table></section>
-<section class="section"><h2 id="regras">Regras de classificação</h2><p>As condições CASE são avaliadas em ordem. A condição <code>SFAT &lt;&gt; 'N'</code> tem precedência e classifica o exame como FATURADO. Em seguida são avaliados OMITIDO, NÃO REALIZADO, EM ANDAMENTO, NOVA COLETA, DEVE, AGUARDANDO AUTORIZAÇÃO, DIGITADO e ASSINADO. Quando nenhuma regra se aplica, utiliza-se <code>fc_retorna_status</code>.</p><p>O SQL usa <code>INNER JOIN</code> com convênio, paciente, exames, posto e cadastro de exame; registros sem correspondência nesses cadastros não aparecem. O setor é relacionado por <code>LEFT JOIN</code>.</p></section>
-<section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody><tr><td>Período sem resultados</td><td>Não existem atendimentos com DATAENTRADA no intervalo ou algum INNER JOIN não encontra correspondência.</td><td>Conferir datas, dados do AR e relacionamentos.</td></tr><tr><td>Erro de autenticação</td><td>Header Auth inválido ou ausente.</td><td>Conferir Authorization BI no POST.</td></tr><tr><td>Quantidade divergente do número de pacientes</td><td>SQL conta exames com COUNT(*), não RAs distintos.</td><td>Validar a granularidade esperada no relatório.</td></tr><tr><td>Status inesperado</td><td>Ordem das regras CASE ou resultado de fc_retorna_status.</td><td>Conferir SFAT, STATUS, STRI, SASS e a função do banco.</td></tr><tr><td>Valores ou percentuais ausentes</td><td>A SQL não calcula [%Valor], apesar do nome do fluxo.</td><td>Não interpretar quantidade como valor financeiro; confirmar requisitos do relatório.</td></tr><tr><td>Resposta JSON com campos vazios</td><td>Mapeamento do Code não corresponde aos aliases SQL.</td><td>Inspecionar output do MySQL e do Code antes de alterar o fluxo.</td></tr><tr><td>Erro no Power BI</td><td>Falha HTTP, timeout ou estrutura JSON inesperada.</td><td>Testar endpoint no Postman e conferir Executions no n8n.</td></tr><tr><td>Diferença entre README e consulta</td><td>Sticky Note contém exemplo de SQL com período fixo e aliases diferentes.</td><td>Considerar a SQL do node MySQL como implementação atual.</td></tr></tbody></table></section>
-<section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>07/12/2026</td><td>Correção da documentação 3.1 com base no workflow real de Faturamento por status e convênio, substituindo a documentação incorreta de recipientes.</td><td>Kaique Tinti</td></tr></tbody></table></section><footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>
+];</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="campos">Campos retornados</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Campo</th>
+              <th scope="col">Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>cd_convenio</code></td>
+              <td>Código do convênio, proveniente de <code>cad_fatura.CODIGO</code>.</td>
+            </tr>
+            <tr>
+              <td><code>nm_convenio</code></td>
+              <td>Nome do convênio, proveniente de <code>cad_fatura.NOME</code>.</td>
+            </tr>
+            <tr>
+              <td><code>status</code></td>
+              <td>Categoria de status derivada das regras de exames e, quando necessário, de
+                <code>fc_retorna_status</code>.</td>
+            </tr>
+            <tr>
+              <td><code>quantidade</code></td>
+              <td>Quantidade de linhas de exames por convênio e status, calculada por <code>COUNT(*)</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="regras">Regras de classificação</h2>
+        <p>As condições CASE são avaliadas em ordem. A condição <code>SFAT &lt;&gt; 'N'</code> tem precedência e
+          classifica o exame como FATURADO. Em seguida são avaliados OMITIDO, NÃO REALIZADO, EM ANDAMENTO, NOVA COLETA,
+          DEVE, AGUARDANDO AUTORIZAÇÃO, DIGITADO e ASSINADO. Quando nenhuma regra se aplica, utiliza-se
+          <code>fc_retorna_status</code>.</p>
+        <p>O SQL usa <code>INNER JOIN</code> com convênio, paciente, exames, posto e cadastro de exame; registros sem
+          correspondência nesses cadastros não aparecem. O setor é relacionado por <code>LEFT JOIN</code>.</p>
+      </section>
+      <section class="section">
+        <h2 id="troubleshooting">Troubleshooting</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Problema</th>
+              <th scope="col">Possível causa</th>
+              <th scope="col">Ação recomendada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Período sem resultados</td>
+              <td>Não existem atendimentos com DATAENTRADA no intervalo ou algum INNER JOIN não encontra
+                correspondência.</td>
+              <td>Conferir datas, dados do AR e relacionamentos.</td>
+            </tr>
+            <tr>
+              <td>Erro de autenticação</td>
+              <td>Header Auth inválido ou ausente.</td>
+              <td>Conferir Authorization BI no POST.</td>
+            </tr>
+            <tr>
+              <td>Quantidade divergente do número de pacientes</td>
+              <td>SQL conta exames com COUNT(*), não RAs distintos.</td>
+              <td>Validar a granularidade esperada no relatório.</td>
+            </tr>
+            <tr>
+              <td>Status inesperado</td>
+              <td>Ordem das regras CASE ou resultado de fc_retorna_status.</td>
+              <td>Conferir SFAT, STATUS, STRI, SASS e a função do banco.</td>
+            </tr>
+            <tr>
+              <td>Valores ou percentuais ausentes</td>
+              <td>A SQL não calcula [%Valor], apesar do nome do fluxo.</td>
+              <td>Não interpretar quantidade como valor financeiro; confirmar requisitos do relatório.</td>
+            </tr>
+            <tr>
+              <td>Resposta JSON com campos vazios</td>
+              <td>Mapeamento do Code não corresponde aos aliases SQL.</td>
+              <td>Inspecionar output do MySQL e do Code antes de alterar o fluxo.</td>
+            </tr>
+            <tr>
+              <td>Erro no Power BI</td>
+              <td>Falha HTTP, timeout ou estrutura JSON inesperada.</td>
+              <td>Testar endpoint no Postman e conferir Executions no n8n.</td>
+            </tr>
+            <tr>
+              <td>Diferença entre README e consulta</td>
+              <td>Sticky Note contém exemplo de SQL com período fixo e aliases diferentes.</td>
+              <td>Considerar a SQL do node MySQL como implementação atual.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="historico">Histórico de alterações</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Alteração</th>
+              <th scope="col">Responsável</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>07/12/2026</td>
+              <td>Correção da documentação 3.1 com base no workflow real de Faturamento por status e convênio,
+                substituindo a documentação incorreta de recipientes.</td>
+              <td>Kaique Tinti</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <footer class="footer">Última atualização: <time id="updated"></time></footer>
+    </main>
+  </div>
+  <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>

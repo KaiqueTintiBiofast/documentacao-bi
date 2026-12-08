@@ -1,5 +1,256 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>6.6 ControlID - Absenteísmo - Inativos</title><link rel="stylesheet" href="../assets/css/styles.css"><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=la0EceoG3Ta-stDzJ8jZ9EwNcQKa9NKkOepwY7Ww3R7cO7sSv3592JLnrubyq8TkUHkD1MaYjUHKzgSgPt1Fs2FZfSSI7zkOH0s900IVM2viXouBZNQVThTw8o3MdU2yVOMleuFFtlAgWSxWP0ZX3CE-E-kqf4grRyznRDcfpMKtJW_wG8D9N_ZO8fbCwHInmv0SFYbIiUML1T8YAvnKlEdQENPYevacJgpgG7PKCM7368uQ8ZHDZSxkF4FxM1yixydeuvhMfUZM5-yQEB56Okr-KeoEafNsASeN-BtzRF-fMKK_0jwJRct_JLMFt0QWtZv1M-KSgqlxFNP6G-Phkw" charset="UTF-8"></script></head><body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container"><header class="header"><h1>6.6 ControlID - Absenteísmo - Inativos</h1><span class="badge production">Em Produção</span></header><section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div><div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div><div class="info-card"><strong>Status</strong><span>Ativo no n8n</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Dia 11 às 05h / E-mail; sob demanda / Webhook</span></div></section><nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav><section class="section"><h2 id="objetivo">Objetivo</h2><p>Gerar o relatório de absenteísmo dos colaboradores inativos no RHID/ControlID, considerando um período informado via Webhook ou o ciclo mensal automático de 11 do mês anterior a 10 do mês corrente.</p><p>O fluxo solicita um relatório CSV, aguarda a conclusão, normaliza os campos de horas, busca dados de funcionários e escalas nas Data Tables do n8n e gera um arquivo. Nas chamadas via Webhook, responde em JSON; na execução agendada, envia o arquivo por e-mail.</p></section><section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Webhook POST ou Schedule Trigger (dia 11, 05h), Code in JavaScript2 (somente agendamento), Token - ControlID, Edit Fields (datas RHID), Obter Guid - download do Relatório, Wait (3) → Consultar Status → If (repete até concluir), Download Relatório - CSV, Extrair Dados do Arquivo, Code in JavaScript, Buscar Funcionario → Buscar Escala, Code in JavaScript1, Convert to File, If1 → Respond to Webhook1 ou Send an Email"><div class="step">Webhook POST ou Schedule Trigger (dia 11, 05h)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code in JavaScript2 (somente agendamento)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Token - ControlID</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Edit Fields (datas RHID)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Obter Guid - download do Relatório</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Wait (3) → Consultar Status → If (repete até concluir)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Download Relatório - CSV</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Extrair Dados do Arquivo</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code in JavaScript</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Buscar Funcionario → Buscar Escala</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code in JavaScript1</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Convert to File</div><span class="arrow" aria-hidden="true">↓</span><div class="step">If1 → Respond to Webhook1 ou Send an Email</div></div><p>Há duas entradas: Webhook e agendamento. O node <code>If</code> faz a verificação repetida do status do relatório; o <code>If1</code> decide a saída conforme a execução do Webhook.</p></section><section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O workflow exportado está ativo. Os 19 nodes funcionais compõem autenticação, geração assíncrona, extração, enriquecimento e entrega. </p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody><tr><td>Webhook</td><td>Recebe consulta sob demanda.</td><td>POST <code>/api/pb/absenteismo-inativo</code>; Header Auth <code>Authorization BI</code>; body <code>dt_ini</code> e <code>dt_fin</code>.</td></tr><tr><td>Schedule Trigger</td><td>Inicia o relatório mensal.</td><td>Todo dia 11, às 05h, conforme timezone da instância.</td></tr><tr><td>Code in JavaScript2</td><td>Calcula o período mensal.</td><td>Do dia 11 do mês anterior ao dia 10 do mês corrente; produz <code>body.dt_ini</code>, <code>body.dt_fin</code> e <code>referencia</code>.</td></tr><tr><td>Token - ControlID</td><td>Obtém token de acesso.</td><td>POST <code>https://sso-backend.controlid.com.br:5000/api/auth/login</code>; token <code>Data[0].token</code>.</td></tr><tr><td>Edit Fields</td><td>Converte datas para a API.</td><td>Gera <code>ini_rhid</code> e <code>fim_rhid</code> removendo hífens das datas recebidas.</td></tr><tr><td>Obter Guid - download do Relatório</td><td>Solicita a geração do absenteísmo.</td><td>POST <code>https://www.rhid.com.br/v2/report.svc/ponto</code>; <code>relatorio=absenteismo</code>; <code>formatoSaida=CSV</code>; <code>status=0</code>.</td></tr><tr><td>Wait</td><td>Aguarda antes da consulta de status.</td><td><code>amount=3</code>; a unidade de tempo não está explicitada no JSON.</td></tr><tr><td>Consultar Status</td><td>Verifica a conclusão da geração.</td><td>GET <code>https://www.rhid.com.br/v2/customerdb/notify.svc/specificGuid/?guid=...</code>.</td></tr><tr><td>If</td><td>Decide se pode baixar o arquivo.</td><td>Se <code>IsConcluded</code> for verdadeiro, segue para download; caso contrário, retorna ao Wait.</td></tr><tr><td>Download Relatório - CSV</td><td>Solicita o arquivo gerado.</td><td>POST <code>https://www.rhid.com.br/v2/customerdb/notify.svc/save_file/?format=CSV&amp;guid=...</code>.</td></tr><tr><td>Extrair Dados do Arquivo</td><td>Converte o conteúdo binário em registros.</td><td>Operação configurada como <code>xls</code>, apesar do nome e formato CSV; requer validação.</td></tr><tr><td>Code in JavaScript</td><td>Normaliza os registros.</td><td>Uniformiza colunas, transforma valores vazios em <code>null</code> e horários HH:mm em horas decimais.</td></tr><tr><td>Buscar Funcionario</td><td>Busca cadastro de cada matrícula.</td><td>Data Table <code>funcionarios</code>; filtro <code>registration</code> pela coluna <code>Número de matrícula</code>.</td></tr><tr><td>Buscar Escala</td><td>Busca nome da escala.</td><td>Data Table <code>escalas</code>; filtro <code>idEscala</code> pelo <code>idShiftAtual</code>.</td></tr><tr><td>Code in JavaScript1</td><td>Enriquece o relatório.</td><td>Combina os registros originais com funcionário e escala; adiciona campo <code>Escala</code>.</td></tr><tr><td>Convert to File</td><td>Produz arquivo de saída.</td><td>Nome <code>AAAA-mmm inativo.csv</code>, calculado com base no mês da data inicial.</td></tr><tr><td>If1</td><td>Escolhe o destino.</td><td>Se o Webhook foi executado, responde por Webhook; caso contrário, envia e-mail.</td></tr><tr><td>Respond to Webhook1</td><td>Retorna dados ao solicitante.</td><td>JSON com <code>{{ $input.all().map(item =&gt; item.json) }}</code>; verificar se o conteúdo após Convert to File corresponde ao JSON esperado.</td></tr><tr><td>Send an Email</td><td>Entrega relatório automático.</td><td>SMTP, assunto <code>[N8N] ControlID - Absenteísmo - Inativos</code>; anexo binário <code>data</code>.</td></tr></tbody></table></section><section class="section"><h2 id="integracoes">APIs, parâmetros e regras</h2><p><strong>Não há SQL neste fluxo.</strong> O processamento utiliza APIs RHID/ControlID, duas Data Tables do n8n e envio SMTP.</p><table><thead><tr><th scope="col">Parâmetro / regra</th><th scope="col">Valor</th><th scope="col">Efeito</th></tr></thead><tbody><tr><td><code>dt_ini</code> / <code>dt_fin</code></td><td>AAAA-MM-DD</td><td>Período recebido pelo Webhook.</td></tr><tr><td><code>ini_rhid</code> / <code>fim_rhid</code></td><td>AAAAMMDD</td><td>Período enviado à API RHID.</td></tr><tr><td><code>status</code></td><td>1</td><td>Solicita relatório apenas para colaboradores ininativos, conforme a configuração do relatório.</td></tr><tr><td><code>agrupamento</code></td><td>person</td><td>Agrupa o absenteísmo por pessoa.</td></tr><tr><td><code>somarFaltas</code></td><td>1</td><td>Parâmetro do relatório para somatório de faltas.</td></tr><tr><td><code>mostrarAusenciaPorJustificativa</code></td><td>1</td><td>Parâmetro para exibir ausência por justificativa.</td></tr><tr><td><code>funcionarios</code></td><td>Data Table</td><td>Recupera matrícula e identificador da escala atual.</td></tr><tr><td><code>escalas</code></td><td>Data Table</td><td>Traduz identificador de escala para nome.</td></tr></tbody></table><p><strong>Segurança:</strong> o JSON original contém credencial de login em texto. A senha foi omitida desta documentação. Recomenda-se sua rotação e migração para credenciais seguras do n8n.</p></section><section class="section"><h2 id="codigo">Códigos e corpo da requisição</h2><p>Conteúdo configurado nos nodes, sem alterações na lógica. Os segredos de autenticação não são reproduzidos.</p><h3>Corpo JSON - solicitação de relatório</h3><div class="code-actions"><button type="button" data-copy-target="code-1" data-copy-status="copy-1">Copiar código</button><span class="copy-status" id="copy-1" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-1">{
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.6 ControlID - Absenteísmo - Inativos</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="text/javascript"
+    src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=la0EceoG3Ta-stDzJ8jZ9EwNcQKa9NKkOepwY7Ww3R7cO7sSv3592JLnrubyq8TkUHkD1MaYjUHKzgSgPt1Fs2FZfSSI7zkOH0s900IVM2viXouBZNQVThTw8o3MdU2yVOMleuFFtlAgWSxWP0ZX3CE-E-kqf4grRyznRDcfpMKtJW_wG8D9N_ZO8fbCwHInmv0SFYbIiUML1T8YAvnKlEdQENPYevacJgpgG7PKCM7368uQ8ZHDZSxkF4FxM1yixydeuvhMfUZM5-yQEB56Okr-KeoEafNsASeN-BtzRF-fMKK_0jwJRct_JLMFt0QWtZv1M-KSgqlxFNP6G-Phkw"
+    charset="UTF-8"></script>
+</head>
+
+<body>
+  <div class="top-bar"></div>
+  <div class="app-shell">
+    <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+      <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+    </aside>
+    <main class="container">
+      <header class="header">
+        <h1>6.6 ControlID - Absenteísmo - Inativos</h1><span class="badge production">Em Produção</span>
+      </header>
+      <section class="info-grid" aria-label="Informações rápidas">
+        <div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div>
+        <div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div>
+        <div class="info-card"><strong>Status</strong><span>Ativo no n8n</span></div>
+        <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+        <div class="info-card"><strong>Frequência / destino</strong><span>Dia 11 às 05h / E-mail; sob demanda /
+            Webhook</span></div>
+      </section>
+      <nav class="summary" aria-label="Sumário da página">
+        <h2>Sumário</h2>
+        <ul id="summary-list"></ul>
+      </nav>
+      <section class="section">
+        <h2 id="objetivo">Objetivo</h2>
+        <p>Gerar o relatório de absenteísmo dos colaboradores inativos no RHID/ControlID, considerando um período
+          informado via Webhook ou o ciclo mensal automático de 11 do mês anterior a 10 do mês corrente.</p>
+        <p>O fluxo solicita um relatório CSV, aguarda a conclusão, normaliza os campos de horas, busca dados de
+          funcionários e escalas nas Data Tables do n8n e gera um arquivo. Nas chamadas via Webhook, responde em JSON;
+          na execução agendada, envia o arquivo por e-mail.</p>
+      </section>
+      <section class="section">
+        <h2 id="arquitetura">Arquitetura</h2>
+        <div class="flow flow-vertical" role="img"
+          aria-label="Webhook POST ou Schedule Trigger (dia 11, 05h), Code in JavaScript2 (somente agendamento), Token - ControlID, Edit Fields (datas RHID), Obter Guid - download do Relatório, Wait (3) → Consultar Status → If (repete até concluir), Download Relatório - CSV, Extrair Dados do Arquivo, Code in JavaScript, Buscar Funcionario → Buscar Escala, Code in JavaScript1, Convert to File, If1 → Respond to Webhook1 ou Send an Email">
+          <div class="step">Webhook POST ou Schedule Trigger (dia 11, 05h)</div><span class="arrow"
+            aria-hidden="true">↓</span>
+          <div class="step">Code in JavaScript2 (somente agendamento)</div><span class="arrow"
+            aria-hidden="true">↓</span>
+          <div class="step">Token - ControlID</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Edit Fields (datas RHID)</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Obter Guid - download do Relatório</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Wait (3) → Consultar Status → If (repete até concluir)</div><span class="arrow"
+            aria-hidden="true">↓</span>
+          <div class="step">Download Relatório - CSV</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Extrair Dados do Arquivo</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code in JavaScript</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Buscar Funcionario → Buscar Escala</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code in JavaScript1</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Convert to File</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">If1 → Respond to Webhook1 ou Send an Email</div>
+        </div>
+        <p>Há duas entradas: Webhook e agendamento. O node <code>If</code> faz a verificação repetida do status do
+          relatório; o <code>If1</code> decide a saída conforme a execução do Webhook.</p>
+      </section>
+      <section class="section">
+        <h2 id="n8n">Fluxo n8n</h2>
+        <p>O workflow exportado está ativo. Os 19 nodes funcionais compõem autenticação, geração assíncrona, extração,
+          enriquecimento e entrega. </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Node</th>
+              <th scope="col">Função</th>
+              <th scope="col">Configurações relevantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Webhook</td>
+              <td>Recebe consulta sob demanda.</td>
+              <td>POST <code>/api/pb/absenteismo-inativo</code>; Header Auth <code>Authorization BI</code>; body
+                <code>dt_ini</code> e <code>dt_fin</code>.</td>
+            </tr>
+            <tr>
+              <td>Schedule Trigger</td>
+              <td>Inicia o relatório mensal.</td>
+              <td>Todo dia 11, às 05h, conforme timezone da instância.</td>
+            </tr>
+            <tr>
+              <td>Code in JavaScript2</td>
+              <td>Calcula o período mensal.</td>
+              <td>Do dia 11 do mês anterior ao dia 10 do mês corrente; produz <code>body.dt_ini</code>,
+                <code>body.dt_fin</code> e <code>referencia</code>.</td>
+            </tr>
+            <tr>
+              <td>Token - ControlID</td>
+              <td>Obtém token de acesso.</td>
+              <td>POST <code>https://sso-backend.controlid.com.br:5000/api/auth/login</code>; token
+                <code>Data[0].token</code>.</td>
+            </tr>
+            <tr>
+              <td>Edit Fields</td>
+              <td>Converte datas para a API.</td>
+              <td>Gera <code>ini_rhid</code> e <code>fim_rhid</code> removendo hífens das datas recebidas.</td>
+            </tr>
+            <tr>
+              <td>Obter Guid - download do Relatório</td>
+              <td>Solicita a geração do absenteísmo.</td>
+              <td>POST <code>https://www.rhid.com.br/v2/report.svc/ponto</code>; <code>relatorio=absenteismo</code>;
+                <code>formatoSaida=CSV</code>; <code>status=0</code>.</td>
+            </tr>
+            <tr>
+              <td>Wait</td>
+              <td>Aguarda antes da consulta de status.</td>
+              <td><code>amount=3</code>; a unidade de tempo não está explicitada no JSON.</td>
+            </tr>
+            <tr>
+              <td>Consultar Status</td>
+              <td>Verifica a conclusão da geração.</td>
+              <td>GET <code>https://www.rhid.com.br/v2/customerdb/notify.svc/specificGuid/?guid=...</code>.</td>
+            </tr>
+            <tr>
+              <td>If</td>
+              <td>Decide se pode baixar o arquivo.</td>
+              <td>Se <code>IsConcluded</code> for verdadeiro, segue para download; caso contrário, retorna ao Wait.</td>
+            </tr>
+            <tr>
+              <td>Download Relatório - CSV</td>
+              <td>Solicita o arquivo gerado.</td>
+              <td>POST <code>https://www.rhid.com.br/v2/customerdb/notify.svc/save_file/?format=CSV&amp;guid=...</code>.
+              </td>
+            </tr>
+            <tr>
+              <td>Extrair Dados do Arquivo</td>
+              <td>Converte o conteúdo binário em registros.</td>
+              <td>Operação configurada como <code>xls</code>, apesar do nome e formato CSV; requer validação.</td>
+            </tr>
+            <tr>
+              <td>Code in JavaScript</td>
+              <td>Normaliza os registros.</td>
+              <td>Uniformiza colunas, transforma valores vazios em <code>null</code> e horários HH:mm em horas decimais.
+              </td>
+            </tr>
+            <tr>
+              <td>Buscar Funcionario</td>
+              <td>Busca cadastro de cada matrícula.</td>
+              <td>Data Table <code>funcionarios</code>; filtro <code>registration</code> pela coluna
+                <code>Número de matrícula</code>.</td>
+            </tr>
+            <tr>
+              <td>Buscar Escala</td>
+              <td>Busca nome da escala.</td>
+              <td>Data Table <code>escalas</code>; filtro <code>idEscala</code> pelo <code>idShiftAtual</code>.</td>
+            </tr>
+            <tr>
+              <td>Code in JavaScript1</td>
+              <td>Enriquece o relatório.</td>
+              <td>Combina os registros originais com funcionário e escala; adiciona campo <code>Escala</code>.</td>
+            </tr>
+            <tr>
+              <td>Convert to File</td>
+              <td>Produz arquivo de saída.</td>
+              <td>Nome <code>AAAA-mmm inativo.csv</code>, calculado com base no mês da data inicial.</td>
+            </tr>
+            <tr>
+              <td>If1</td>
+              <td>Escolhe o destino.</td>
+              <td>Se o Webhook foi executado, responde por Webhook; caso contrário, envia e-mail.</td>
+            </tr>
+            <tr>
+              <td>Respond to Webhook1</td>
+              <td>Retorna dados ao solicitante.</td>
+              <td>JSON com <code>{{ $input.all().map(item =&gt; item.json) }}</code>; verificar se o conteúdo após
+                Convert to File corresponde ao JSON esperado.</td>
+            </tr>
+            <tr>
+              <td>Send an Email</td>
+              <td>Entrega relatório automático.</td>
+              <td>SMTP, assunto <code>[N8N] ControlID - Absenteísmo - Inativos</code>; anexo binário <code>data</code>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="integracoes">APIs, parâmetros e regras</h2>
+        <p><strong>Não há SQL neste fluxo.</strong> O processamento utiliza APIs RHID/ControlID, duas Data Tables do n8n
+          e envio SMTP.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Parâmetro / regra</th>
+              <th scope="col">Valor</th>
+              <th scope="col">Efeito</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>dt_ini</code> / <code>dt_fin</code></td>
+              <td>AAAA-MM-DD</td>
+              <td>Período recebido pelo Webhook.</td>
+            </tr>
+            <tr>
+              <td><code>ini_rhid</code> / <code>fim_rhid</code></td>
+              <td>AAAAMMDD</td>
+              <td>Período enviado à API RHID.</td>
+            </tr>
+            <tr>
+              <td><code>status</code></td>
+              <td>1</td>
+              <td>Solicita relatório apenas para colaboradores ininativos, conforme a configuração do relatório.</td>
+            </tr>
+            <tr>
+              <td><code>agrupamento</code></td>
+              <td>person</td>
+              <td>Agrupa o absenteísmo por pessoa.</td>
+            </tr>
+            <tr>
+              <td><code>somarFaltas</code></td>
+              <td>1</td>
+              <td>Parâmetro do relatório para somatório de faltas.</td>
+            </tr>
+            <tr>
+              <td><code>mostrarAusenciaPorJustificativa</code></td>
+              <td>1</td>
+              <td>Parâmetro para exibir ausência por justificativa.</td>
+            </tr>
+            <tr>
+              <td><code>funcionarios</code></td>
+              <td>Data Table</td>
+              <td>Recupera matrícula e identificador da escala atual.</td>
+            </tr>
+            <tr>
+              <td><code>escalas</code></td>
+              <td>Data Table</td>
+              <td>Traduz identificador de escala para nome.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>Segurança:</strong> o JSON original contém credencial de login em texto. A senha foi omitida desta
+          documentação. Recomenda-se sua rotação e migração para credenciais seguras do n8n.</p>
+      </section>
+      <section class="section">
+        <h2 id="codigo">Códigos e corpo da requisição</h2>
+        <p>Conteúdo configurado nos nodes, sem alterações na lógica. Os segredos de autenticação não são reproduzidos.
+        </p>
+        <h3>Corpo JSON - solicitação de relatório</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-1" data-copy-status="copy-1">Copiar
+            código</button><span class="copy-status" id="copy-1" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-1">{
   &quot;pdfCartaoPontoParameters&quot;: {
     &quot;fontSizeTitle&quot;: 12,
     &quot;fontSizeData&quot;: 8,
@@ -26,7 +277,11 @@
   },
   &quot;formatoHoras&quot;: 1,
   &quot;status&quot;: 1
-}</code></pre><h3>Code in JavaScript2 - período automático</h3><div class="code-actions"><button type="button" data-copy-target="code-2" data-copy-status="copy-2">Copiar código</button><span class="copy-status" id="copy-2" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-2">const hoje = new Date();
+}</code></pre>
+        <h3>Code in JavaScript2 - período automático</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-2" data-copy-status="copy-2">Copiar
+            código</button><span class="copy-status" id="copy-2" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-2">const hoje = new Date();
 
 // Início: dia 11 do mês anterior
 const inicio = new Date(
@@ -65,7 +320,11 @@ return [
       referencia: `${ano}_${mes}`
     }
   }
-];</code></pre><h3>Code in JavaScript - normalização</h3><div class="code-actions"><button type="button" data-copy-target="code-3" data-copy-status="copy-3">Copiar código</button><span class="copy-status" id="copy-3" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-3">// Descobre todas as colunas existentes
+];</code></pre>
+        <h3>Code in JavaScript - normalização</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-3" data-copy-status="copy-3">Copiar
+            código</button><span class="copy-status" id="copy-3" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-3">// Descobre todas as colunas existentes
 const allFields = new Set();
 
 for (const item of items) {
@@ -112,7 +371,11 @@ return items.map(item =&gt; {
   return {
     json: row
   };
-});</code></pre><h3>Code in JavaScript1 - enriquecimento</h3><div class="code-actions"><button type="button" data-copy-target="code-4" data-copy-status="copy-4">Copiar código</button><span class="copy-status" id="copy-4" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-4">const absenteismo = $(&#x27;Code in JavaScript&#x27;).all();
+});</code></pre>
+        <h3>Code in JavaScript1 - enriquecimento</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-4" data-copy-status="copy-4">Copiar
+            código</button><span class="copy-status" id="copy-4" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-4">const absenteismo = $(&#x27;Code in JavaScript&#x27;).all();
 const funcionarios = $(&#x27;Buscar Funcionario&#x27;).all();
 const escalas = $(&#x27;Buscar Escala&#x27;).all();
 
@@ -148,4 +411,139 @@ return absenteismo.map(item =&gt; {
       Escala: escala
     }
   };
-});</code></pre></section><section class="section"><h2 id="campos">Campos retornados e arquivo</h2><p>As colunas principais do absenteísmo são determinadas pelo CSV gerado pela API RHID e podem variar. O JSON do workflow não fornece um esquema fixo de todas elas; por isso, não se deve presumir uma lista completa de colunas.</p><table><thead><tr><th scope="col">Campo / saída</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td><code>Número de matrícula</code></td><td>Coluna do relatório utilizada para relacionar funcionários.</td></tr><tr><td><code>Escala</code></td><td>Nome da escala acrescentado pelo Code final; pode ficar nulo quando não há correspondência.</td></tr><tr><td>Colunas de horas HH:mm</td><td>Convertidas para números decimais, por exemplo 01:30 vira 1,5.</td></tr><tr><td>Campos vazios</td><td>Normalizados para <code>null</code>.</td></tr><tr><td><code>AAAA-mmm inativo.csv</code></td><td>Nome do arquivo de saída para inativos; o mês é obtido da data inicial do período.</td></tr><tr><td>Resposta do Webhook</td><td>Configurada como JSON após o node de conversão em arquivo; formato efetivo deve ser validado.</td></tr></tbody></table><p><strong>Observação:</strong> o Code padroniza as chaves de todos os registros a partir da união das colunas existentes no arquivo.</p></section><section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody><tr><td>Relatório não conclui</td><td>A API permanece com <code>IsConcluded=false</code>.</td><td>Inspecionar o GUID e o loop Wait/Consultar Status/If; estabelecer limites de tentativas se necessário.</td></tr><tr><td>Falha ao extrair arquivo</td><td>O node de extração está em modo <code>xls</code> enquanto o download solicita CSV.</td><td>Verificar o formato binário recebido e a operação apropriada, sem mudar o fluxo antes do teste.</td></tr><tr><td>Funcionários ausentes</td><td>O get na Data Table usa a matrícula e pode não encontrar correspondência.</td><td>Conferir <code>Número de matrícula</code> e <code>registration</code>.</td></tr><tr><td>Escala vazia</td><td><code>idShiftAtual</code> ausente ou não encontrado em <code>escalas</code>.</td><td>Verificar a sincronização dos fluxos 6.1 e 6.2 e o retorno de cada busca.</td></tr><tr><td>Quantidade de linhas inesperada</td><td>Buscas individuais podem alterar o conjunto de itens em processamento.</td><td>Comparar a saída do Code inicial com a do Code de enriquecimento.</td></tr><tr><td>Arquivo com mês inesperado</td><td>O nome usa o mês de <code>ini_rhid</code>, não o de encerramento.</td><td>Validar a convenção desejada para o arquivo.</td></tr><tr><td>Resposta HTTP inesperada</td><td>Respond to Webhook recebe a saída de Convert to File.</td><td>Testar o POST e inspecionar os itens que chegam ao Respond.</td></tr><tr><td>E-mail não enviado</td><td>Falha de SMTP ou ausência do binário <code>data</code>.</td><td>Verificar a execução de If1, credencial SMTP e anexo.</td></tr><tr><td>Ativos não aparecem</td><td>O relatório usa <code>status=0</code>.</td><td>Revisar a regra de status somente se o relatório precisar incluir ativos.</td></tr><tr><td>Credencial exposta</td><td>Senha presente no JSON exportado.</td><td>Rotacionar e armazenar em credenciais seguras do n8n.</td></tr></tbody></table></section><section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>08/12/2026</td><td>Documentação inicial do fluxo 6.6: arquitetura, nodes, APIs, scripts, campos, regras e troubleshooting.</td><td>Kaique Tinti</td></tr></tbody></table></section><footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>
+});</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="campos">Campos retornados e arquivo</h2>
+        <p>As colunas principais do absenteísmo são determinadas pelo CSV gerado pela API RHID e podem variar. O JSON do
+          workflow não fornece um esquema fixo de todas elas; por isso, não se deve presumir uma lista completa de
+          colunas.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Campo / saída</th>
+              <th scope="col">Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Número de matrícula</code></td>
+              <td>Coluna do relatório utilizada para relacionar funcionários.</td>
+            </tr>
+            <tr>
+              <td><code>Escala</code></td>
+              <td>Nome da escala acrescentado pelo Code final; pode ficar nulo quando não há correspondência.</td>
+            </tr>
+            <tr>
+              <td>Colunas de horas HH:mm</td>
+              <td>Convertidas para números decimais, por exemplo 01:30 vira 1,5.</td>
+            </tr>
+            <tr>
+              <td>Campos vazios</td>
+              <td>Normalizados para <code>null</code>.</td>
+            </tr>
+            <tr>
+              <td><code>AAAA-mmm inativo.csv</code></td>
+              <td>Nome do arquivo de saída para inativos; o mês é obtido da data inicial do período.</td>
+            </tr>
+            <tr>
+              <td>Resposta do Webhook</td>
+              <td>Configurada como JSON após o node de conversão em arquivo; formato efetivo deve ser validado.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>Observação:</strong> o Code padroniza as chaves de todos os registros a partir da união das colunas
+          existentes no arquivo.</p>
+      </section>
+      <section class="section">
+        <h2 id="troubleshooting">Troubleshooting</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Problema</th>
+              <th scope="col">Possível causa</th>
+              <th scope="col">Ação recomendada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Relatório não conclui</td>
+              <td>A API permanece com <code>IsConcluded=false</code>.</td>
+              <td>Inspecionar o GUID e o loop Wait/Consultar Status/If; estabelecer limites de tentativas se necessário.
+              </td>
+            </tr>
+            <tr>
+              <td>Falha ao extrair arquivo</td>
+              <td>O node de extração está em modo <code>xls</code> enquanto o download solicita CSV.</td>
+              <td>Verificar o formato binário recebido e a operação apropriada, sem mudar o fluxo antes do teste.</td>
+            </tr>
+            <tr>
+              <td>Funcionários ausentes</td>
+              <td>O get na Data Table usa a matrícula e pode não encontrar correspondência.</td>
+              <td>Conferir <code>Número de matrícula</code> e <code>registration</code>.</td>
+            </tr>
+            <tr>
+              <td>Escala vazia</td>
+              <td><code>idShiftAtual</code> ausente ou não encontrado em <code>escalas</code>.</td>
+              <td>Verificar a sincronização dos fluxos 6.1 e 6.2 e o retorno de cada busca.</td>
+            </tr>
+            <tr>
+              <td>Quantidade de linhas inesperada</td>
+              <td>Buscas individuais podem alterar o conjunto de itens em processamento.</td>
+              <td>Comparar a saída do Code inicial com a do Code de enriquecimento.</td>
+            </tr>
+            <tr>
+              <td>Arquivo com mês inesperado</td>
+              <td>O nome usa o mês de <code>ini_rhid</code>, não o de encerramento.</td>
+              <td>Validar a convenção desejada para o arquivo.</td>
+            </tr>
+            <tr>
+              <td>Resposta HTTP inesperada</td>
+              <td>Respond to Webhook recebe a saída de Convert to File.</td>
+              <td>Testar o POST e inspecionar os itens que chegam ao Respond.</td>
+            </tr>
+            <tr>
+              <td>E-mail não enviado</td>
+              <td>Falha de SMTP ou ausência do binário <code>data</code>.</td>
+              <td>Verificar a execução de If1, credencial SMTP e anexo.</td>
+            </tr>
+            <tr>
+              <td>Ativos não aparecem</td>
+              <td>O relatório usa <code>status=0</code>.</td>
+              <td>Revisar a regra de status somente se o relatório precisar incluir ativos.</td>
+            </tr>
+            <tr>
+              <td>Credencial exposta</td>
+              <td>Senha presente no JSON exportado.</td>
+              <td>Rotacionar e armazenar em credenciais seguras do n8n.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="historico">Histórico de alterações</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Alteração</th>
+              <th scope="col">Responsável</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>08/12/2026</td>
+              <td>Documentação inicial do fluxo 6.6: arquitetura, nodes, APIs, scripts, campos, regras e
+                troubleshooting.</td>
+              <td>Kaique Tinti</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <footer class="footer">Última atualização: <time id="updated"></time></footer>
+    </main>
+  </div>
+  <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>

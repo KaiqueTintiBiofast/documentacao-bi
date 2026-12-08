@@ -1,9 +1,201 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>6.8 Senior x Controlid - Salário Descontos</title><link rel="stylesheet" href="../assets/css/styles.css"><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Nw-_KTAys0_2uGC0_XtjzEvl1qrlLpGsK1fwMK-bQKQRgTg3_b2PXMRdJplDXjvRjFVgrcrGn5KSUFVTNzOE3x4qPkUXvJWWZxF2H0z_dlLE4JeI2lrXkEfvNp9Ezj150u10N3oUR97TkpIjuN5Iam8wxU1QPHWF9pggZaFhfL3YWqr88yEGkV3xRrB93QJRGTaZjo0SM_C8ooSbK4DGzY30_-IJnfr1_En0o4OoFUq17S8f-hkBh0H1Uuivt59Y1FWE8JASERU-YxoM-dvNr3E2ILTqS51czLjpYHPiw9lt3VUWxuQP5VqhqSD1rhWnk0x2LR-6iE_eCIk1VNDpgeu5T33opjKUfW3tEuWERbI" charset="UTF-8"></script></head><body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container"><header class="header"><h1>6.8 Senior x Controlid - Salário Descontos</h1><span class="badge">Em Teste</span></header><section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div><div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div><div class="info-card"><strong>Status</strong><span>Inativo no n8n; mesclagem desativada</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda (previsto) / Webhook JSON</span></div></section><nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav><section class="section"><h2 id="objetivo">Objetivo</h2><p>Consultar registros recentes de holerites na API Senior, extrair a matrícula, os valores salariais e eventos de folha e preparar o cruzamento com o cadastro de funcionários do ControlID.</p><p>O fluxo prevê devolver por Webhook dados cadastrais enriquecidos com salário bruto, líquido e descontos. <strong>No estado exportado, o workflow está inativo e os nodes de consulta ao ControlID e mesclagem estão desativados</strong>, portanto a resposta final não está operacional como desenhada.</p></section><section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Webhook POST, Pegar Token - Senior, Formatar Token, Puxar Dados Funcionário, Code Senior, GET - Funcionários (desativado), Mesclar Senior &lt;-&gt; Controlid (desativado), Respond to Webhook"><div class="step">Webhook POST</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Pegar Token - Senior</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Formatar Token</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Puxar Dados Funcionário</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code Senior</div><span class="arrow" aria-hidden="true">↓</span><div class="step">GET - Funcionários (desativado)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Mesclar Senior &lt;-&gt; Controlid (desativado)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div></div><p>Os nodes são conectados nessa ordem no canvas, mas os dois nodes intermediários de ControlID e mesclagem estão desativados. A arquitetura acima representa o desenho pretendido, não uma integração validada de ponta a ponta.</p></section><section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O arquivo possui oito nodes. O Webhook existe, mas o workflow está marcado como <strong>inativo</strong> e a etapa de mesclagem está desativada.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody><tr><td>Webhook</td><td>Recebe solicitação externa.</td><td>Método POST; rota <code>/api/pb/desconto</code>; Header Auth <code>Authorization BI</code>; resposta por node dedicado.</td></tr><tr><td>Pegar Token - Senior</td><td>Autentica na Senior.</td><td>POST <code>https://api.senior.com.br/platform/authentication/login</code>; cabeçalhos JSON; <code>client_id=senior-x</code>; senha omitida.</td></tr><tr><td>Formatar Token</td><td>Converte o token retornado.</td><td>Executa <code>JSON.parse($json.jsonToken)</code>.</td></tr><tr><td>Puxar Dados Funcionário</td><td>Busca holerites recentes.</td><td>GET <code>https://hcm-api.senior.com.br/frontend-api/payrollregister/recents-paged/D3B38638BA0943C6B7633C89CCF0B564?offset=0&amp;limit=3</code>; token Bearer e cabeçalhos de perfil.</td></tr><tr><td>Code Senior</td><td>Extrai salários, matrícula e eventos.</td><td>Percorre <code>list</code>; matrícula pelo padrão <code>dado_EAbrCad=(\d+)</code> em <code>reportLink</code>; transforma eventos em colunas dinâmicas pelo nome.</td></tr><tr><td>GET - Funcionários</td><td>Consultaria cadastro do ControlID.</td><td><strong>Desativado</strong>; POST para <code>https://n8n.cartaobiofast.com.br/webhook/api/pb/usuario</code>; <code>executeOnce=true</code>; Bearer fixo omitido.</td></tr><tr><td>Mesclar Senior &lt;-&gt; Controlid</td><td>Relacionaria dados por matrícula.</td><td><strong>Desativado</strong>; cruza registros e acrescenta salário, descontos e benefícios usando posições fixas de <code>wageTypes</code>.</td></tr><tr><td>Respond to Webhook</td><td>Enviaria o JSON final.</td><td><code>{{ $input.all().map(item =&gt; item.json) }}</code>; depende da cadeia de nodes anterior.</td></tr></tbody></table></section><section class="section"><h2 id="integracoes">APIs e regras</h2><p><strong>Não há SQL neste fluxo.</strong> A Senior fornece os holerites e o endpoint interno do n8n forneceria os dados de funcionários.</p><table><thead><tr><th scope="col">Componente</th><th scope="col">Operação</th><th scope="col">Regra / finalidade</th></tr></thead><tbody><tr><td><code>/api/pb/desconto</code></td><td>POST</td><td>Entrada do Webhook autenticado.</td></tr><tr><td><code>Senior authentication/login</code></td><td>POST</td><td>Obter token de acesso.</td></tr><tr><td><code>Senior payrollregister/recents-paged</code></td><td>GET</td><td>Consultar os primeiros três registros, sem paginação adicional.</td></tr><tr><td><code>/api/pb/usuario</code></td><td>POST (desativado)</td><td>Consultar funcionários para mesclagem.</td></tr><tr><td><code>reportLink</code></td><td>Regex</td><td>Extrair matrícula após <code>dado_EAbrCad=</code>.</td></tr><tr><td><code>events</code></td><td>Colunas dinâmicas</td><td>Usar <code>evento.name</code> como nome do campo e o primeiro elemento de <code>evento.data</code> como valor.</td></tr><tr><td><code>wageTypes</code></td><td>Posições 1 a 6</td><td>Mapear seis rubricas por índice fixo, sem validar seu identificador.</td></tr></tbody></table><p><strong>Atenção:</strong> a consulta utiliza <code>limit=3</code>, e a associação dos descontos depende da ordem do array <code>wageTypes</code>. Não há comprovação no JSON de que essa ordem seja estável para todos os holerites.</p><p><strong>Segurança:</strong> o arquivo exportado contém senha de autenticação e token Bearer estático. Esses valores foram omitidos da documentação. Recomenda-se rotacionar os segredos e usar credenciais do n8n, especialmente antes de publicar no GitHub.</p></section><section class="section"><h2 id="codigo">Códigos JavaScript</h2><p>Scripts originais dos três nodes Code. O último pertence à etapa de mesclagem desativada.</p><h3>Formatar Token</h3><div class="code-actions"><button type="button" data-copy-target="code-1" data-copy-status="copy-1">Copiar código</button><span class="copy-status" id="copy-1" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-1">const token = JSON.parse($json.jsonToken);
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.8 Senior x Controlid - Salário Descontos</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="text/javascript"
+    src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Nw-_KTAys0_2uGC0_XtjzEvl1qrlLpGsK1fwMK-bQKQRgTg3_b2PXMRdJplDXjvRjFVgrcrGn5KSUFVTNzOE3x4qPkUXvJWWZxF2H0z_dlLE4JeI2lrXkEfvNp9Ezj150u10N3oUR97TkpIjuN5Iam8wxU1QPHWF9pggZaFhfL3YWqr88yEGkV3xRrB93QJRGTaZjo0SM_C8ooSbK4DGzY30_-IJnfr1_En0o4OoFUq17S8f-hkBh0H1Uuivt59Y1FWE8JASERU-YxoM-dvNr3E2ILTqS51czLjpYHPiw9lt3VUWxuQP5VqhqSD1rhWnk0x2LR-6iE_eCIk1VNDpgeu5T33opjKUfW3tEuWERbI"
+    charset="UTF-8"></script>
+</head>
+
+<body>
+  <div class="top-bar"></div>
+  <div class="app-shell">
+    <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+      <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+    </aside>
+    <main class="container">
+      <header class="header">
+        <h1>6.8 Senior x Controlid - Salário Descontos</h1><span class="badge">Em Teste</span>
+      </header>
+      <section class="info-grid" aria-label="Informações rápidas">
+        <div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div>
+        <div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div>
+        <div class="info-card"><strong>Status</strong><span>Inativo no n8n; mesclagem desativada</span></div>
+        <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+        <div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda (previsto) / Webhook JSON</span>
+        </div>
+      </section>
+      <nav class="summary" aria-label="Sumário da página">
+        <h2>Sumário</h2>
+        <ul id="summary-list"></ul>
+      </nav>
+      <section class="section">
+        <h2 id="objetivo">Objetivo</h2>
+        <p>Consultar registros recentes de holerites na API Senior, extrair a matrícula, os valores salariais e eventos
+          de folha e preparar o cruzamento com o cadastro de funcionários do ControlID.</p>
+        <p>O fluxo prevê devolver por Webhook dados cadastrais enriquecidos com salário bruto, líquido e descontos.
+          <strong>No estado exportado, o workflow está inativo e os nodes de consulta ao ControlID e mesclagem estão
+            desativados</strong>, portanto a resposta final não está operacional como desenhada.</p>
+      </section>
+      <section class="section">
+        <h2 id="arquitetura">Arquitetura</h2>
+        <div class="flow flow-vertical" role="img"
+          aria-label="Webhook POST, Pegar Token - Senior, Formatar Token, Puxar Dados Funcionário, Code Senior, GET - Funcionários (desativado), Mesclar Senior &lt;-&gt; Controlid (desativado), Respond to Webhook">
+          <div class="step">Webhook POST</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Pegar Token - Senior</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Formatar Token</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Puxar Dados Funcionário</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code Senior</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">GET - Funcionários (desativado)</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Mesclar Senior &lt;-&gt; Controlid (desativado)</div><span class="arrow"
+            aria-hidden="true">↓</span>
+          <div class="step">Respond to Webhook</div>
+        </div>
+        <p>Os nodes são conectados nessa ordem no canvas, mas os dois nodes intermediários de ControlID e mesclagem
+          estão desativados. A arquitetura acima representa o desenho pretendido, não uma integração validada de ponta a
+          ponta.</p>
+      </section>
+      <section class="section">
+        <h2 id="n8n">Fluxo n8n</h2>
+        <p>O arquivo possui oito nodes. O Webhook existe, mas o workflow está marcado como <strong>inativo</strong> e a
+          etapa de mesclagem está desativada.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Node</th>
+              <th scope="col">Função</th>
+              <th scope="col">Configurações relevantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Webhook</td>
+              <td>Recebe solicitação externa.</td>
+              <td>Método POST; rota <code>/api/pb/desconto</code>; Header Auth <code>Authorization BI</code>; resposta
+                por node dedicado.</td>
+            </tr>
+            <tr>
+              <td>Pegar Token - Senior</td>
+              <td>Autentica na Senior.</td>
+              <td>POST <code>https://api.senior.com.br/platform/authentication/login</code>; cabeçalhos JSON;
+                <code>client_id=senior-x</code>; senha omitida.</td>
+            </tr>
+            <tr>
+              <td>Formatar Token</td>
+              <td>Converte o token retornado.</td>
+              <td>Executa <code>JSON.parse($json.jsonToken)</code>.</td>
+            </tr>
+            <tr>
+              <td>Puxar Dados Funcionário</td>
+              <td>Busca holerites recentes.</td>
+              <td>GET
+                <code>https://hcm-api.senior.com.br/frontend-api/payrollregister/recents-paged/D3B38638BA0943C6B7633C89CCF0B564?offset=0&amp;limit=3</code>;
+                token Bearer e cabeçalhos de perfil.</td>
+            </tr>
+            <tr>
+              <td>Code Senior</td>
+              <td>Extrai salários, matrícula e eventos.</td>
+              <td>Percorre <code>list</code>; matrícula pelo padrão <code>dado_EAbrCad=(\d+)</code> em
+                <code>reportLink</code>; transforma eventos em colunas dinâmicas pelo nome.</td>
+            </tr>
+            <tr>
+              <td>GET - Funcionários</td>
+              <td>Consultaria cadastro do ControlID.</td>
+              <td><strong>Desativado</strong>; POST para
+                <code>https://n8n.cartaobiofast.com.br/webhook/api/pb/usuario</code>; <code>executeOnce=true</code>;
+                Bearer fixo omitido.</td>
+            </tr>
+            <tr>
+              <td>Mesclar Senior &lt;-&gt; Controlid</td>
+              <td>Relacionaria dados por matrícula.</td>
+              <td><strong>Desativado</strong>; cruza registros e acrescenta salário, descontos e benefícios usando
+                posições fixas de <code>wageTypes</code>.</td>
+            </tr>
+            <tr>
+              <td>Respond to Webhook</td>
+              <td>Enviaria o JSON final.</td>
+              <td><code>{{ $input.all().map(item =&gt; item.json) }}</code>; depende da cadeia de nodes anterior.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="integracoes">APIs e regras</h2>
+        <p><strong>Não há SQL neste fluxo.</strong> A Senior fornece os holerites e o endpoint interno do n8n forneceria
+          os dados de funcionários.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Componente</th>
+              <th scope="col">Operação</th>
+              <th scope="col">Regra / finalidade</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>/api/pb/desconto</code></td>
+              <td>POST</td>
+              <td>Entrada do Webhook autenticado.</td>
+            </tr>
+            <tr>
+              <td><code>Senior authentication/login</code></td>
+              <td>POST</td>
+              <td>Obter token de acesso.</td>
+            </tr>
+            <tr>
+              <td><code>Senior payrollregister/recents-paged</code></td>
+              <td>GET</td>
+              <td>Consultar os primeiros três registros, sem paginação adicional.</td>
+            </tr>
+            <tr>
+              <td><code>/api/pb/usuario</code></td>
+              <td>POST (desativado)</td>
+              <td>Consultar funcionários para mesclagem.</td>
+            </tr>
+            <tr>
+              <td><code>reportLink</code></td>
+              <td>Regex</td>
+              <td>Extrair matrícula após <code>dado_EAbrCad=</code>.</td>
+            </tr>
+            <tr>
+              <td><code>events</code></td>
+              <td>Colunas dinâmicas</td>
+              <td>Usar <code>evento.name</code> como nome do campo e o primeiro elemento de <code>evento.data</code>
+                como valor.</td>
+            </tr>
+            <tr>
+              <td><code>wageTypes</code></td>
+              <td>Posições 1 a 6</td>
+              <td>Mapear seis rubricas por índice fixo, sem validar seu identificador.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>Atenção:</strong> a consulta utiliza <code>limit=3</code>, e a associação dos descontos depende da
+          ordem do array <code>wageTypes</code>. Não há comprovação no JSON de que essa ordem seja estável para todos os
+          holerites.</p>
+        <p><strong>Segurança:</strong> o arquivo exportado contém senha de autenticação e token Bearer estático. Esses
+          valores foram omitidos da documentação. Recomenda-se rotacionar os segredos e usar credenciais do n8n,
+          especialmente antes de publicar no GitHub.</p>
+      </section>
+      <section class="section">
+        <h2 id="codigo">Códigos JavaScript</h2>
+        <p>Scripts originais dos três nodes Code. O último pertence à etapa de mesclagem desativada.</p>
+        <h3>Formatar Token</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-1" data-copy-status="copy-1">Copiar
+            código</button><span class="copy-status" id="copy-1" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-1">const token = JSON.parse($json.jsonToken);
 
 return [{
   json: token
-}];</code></pre><h3>Code Senior</h3><div class="code-actions"><button type="button" data-copy-target="code-2" data-copy-status="copy-2">Copiar código</button><span class="copy-status" id="copy-2" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-2">const resultado = [];
+}];</code></pre>
+        <h3>Code Senior</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-2" data-copy-status="copy-2">Copiar
+            código</button><span class="copy-status" id="copy-2" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-2">const resultado = [];
 
 for (const item of items) {
   const lista = item.json.list || [];
@@ -34,7 +226,11 @@ for (const item of items) {
   }
 }
 
-return resultado;</code></pre><h3>Mesclar Senior &lt;-&gt; Controlid (desativado)</h3><div class="code-actions"><button type="button" data-copy-target="code-3" data-copy-status="copy-3">Copiar código</button><span class="copy-status" id="copy-3" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-3">const controlid = $(&#x27;GET - Funcionários&#x27;).all();
+return resultado;</code></pre>
+        <h3>Mesclar Senior &lt;-&gt; Controlid (desativado)</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-3" data-copy-status="copy-3">Copiar
+            código</button><span class="copy-status" id="copy-3" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-3">const controlid = $(&#x27;GET - Funcionários&#x27;).all();
 const senior = $(&#x27;Code Senior&#x27;).all();
 
 const salarios = {};
@@ -71,4 +267,168 @@ return controlid.map(item =&gt; {
       valeTransporte: holerite?.wageTypes?.[6]?.actualValue ?? null
     }
   };
-});</code></pre></section><section class="section"><h2 id="campos">Campos retornados e previstos</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td><code>id</code></td><td>Identificador do holerite Senior.</td></tr><tr><td><code>paymentReference</code></td><td>Referência de pagamento do holerite.</td></tr><tr><td><code>matricula</code></td><td>Matrícula extraída de <code>reportLink</code>; pode ser nula.</td></tr><tr><td><code>referenceSalary</code></td><td>Salário de referência da Senior.</td></tr><tr><td><code>netValue</code></td><td>Valor líquido da Senior.</td></tr><tr><td><code>reportLink</code></td><td>Link usado para obter a matrícula.</td></tr><tr><td><code>Campos de eventos</code></td><td>Colunas dinâmicas criadas a partir de <code>holerite.events</code>; nomes e valores variam conforme o retorno.</td></tr><tr><td><code>salarioBruto</code></td><td>Campo previsto na mesclagem, obtido de <code>referenceSalary</code>.</td></tr><tr><td><code>salarioLiquido</code></td><td>Campo previsto na mesclagem, obtido de <code>netValue</code>.</td></tr><tr><td><code>contriAssistencial</code></td><td>Valor previsto de <code>wageTypes[1].actualValue</code>.</td></tr><tr><td><code>dsrDeFalta</code></td><td>Valor previsto de <code>wageTypes[2].actualValue</code>.</td></tr><tr><td><code>faltasNaoJustifDias</code></td><td>Valor previsto de <code>wageTypes[3].actualValue</code>.</td></tr><tr><td><code>inss</code></td><td>Valor previsto de <code>wageTypes[4].actualValue</code>.</td></tr><tr><td><code>valeRefeicao</code></td><td>Valor previsto de <code>wageTypes[5].actualValue</code>.</td></tr><tr><td><code>valeTransporte</code></td><td>Valor previsto de <code>wageTypes[6].actualValue</code>.</td></tr></tbody></table><p><strong>Importante:</strong> os campos de descontos e benefícios são produzidos apenas pelo node de mesclagem, atualmente desativado. A ausência de um índice ou holerite correspondente resulta em <code>null</code>.</p></section><section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody><tr><td>Webhook não responde como esperado</td><td>Workflow inativo e dois nodes essenciais desativados.</td><td>Validar a cadeia de execução antes de ativar ou disponibilizar o endpoint.</td></tr><tr><td>Somente três holerites</td><td><code>limit=3</code> sem paginação.</td><td>Implementar paginação apenas após validar a regra e o volume necessário.</td></tr><tr><td>Matrícula nula</td><td><code>reportLink</code> não contém <code>dado_EAbrCad=</code> seguido de números.</td><td>Inspecionar a estrutura dos links da Senior.</td></tr><tr><td>Descontos atribuídos incorretamente</td><td>Rubricas identificadas por posição fixa em <code>wageTypes</code>.</td><td>Conferir código e descrição de cada rubrica antes de usar em relatórios.</td></tr><tr><td>Eventos com colunas inesperadas</td><td>O Code cria nomes dinâmicos a partir de <code>evento.name</code>.</td><td>Inspecionar os eventos retornados e tratar nomes duplicados.</td></tr><tr><td>Salário divergente entre referências</td><td>O mapa por matrícula mantém o último holerite encontrado.</td><td>Validar <code>paymentReference</code> e duplicidades.</td></tr><tr><td>Falha ao formatar token</td><td><code>jsonToken</code> ausente ou inválido.</td><td>Verificar o retorno da autenticação Senior.</td></tr><tr><td>Falha na mesclagem</td><td>Consulta de funcionários desativada ou matrículas incompatíveis.</td><td>Validar os dois conjuntos antes de habilitar a etapa.</td></tr><tr><td>Credenciais expostas</td><td>Segredos embutidos no JSON.</td><td>Rotacionar senha/token e migrar para credenciais seguras do n8n.</td></tr></tbody></table></section><section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>08/12/2026</td><td>Documentação inicial do fluxo 6.8, incluindo arquitetura, nodes, APIs, códigos, campos e troubleshooting.</td><td>Kaique Tinti</td></tr></tbody></table></section><footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>
+});</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="campos">Campos retornados e previstos</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Campo</th>
+              <th scope="col">Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>id</code></td>
+              <td>Identificador do holerite Senior.</td>
+            </tr>
+            <tr>
+              <td><code>paymentReference</code></td>
+              <td>Referência de pagamento do holerite.</td>
+            </tr>
+            <tr>
+              <td><code>matricula</code></td>
+              <td>Matrícula extraída de <code>reportLink</code>; pode ser nula.</td>
+            </tr>
+            <tr>
+              <td><code>referenceSalary</code></td>
+              <td>Salário de referência da Senior.</td>
+            </tr>
+            <tr>
+              <td><code>netValue</code></td>
+              <td>Valor líquido da Senior.</td>
+            </tr>
+            <tr>
+              <td><code>reportLink</code></td>
+              <td>Link usado para obter a matrícula.</td>
+            </tr>
+            <tr>
+              <td><code>Campos de eventos</code></td>
+              <td>Colunas dinâmicas criadas a partir de <code>holerite.events</code>; nomes e valores variam conforme o
+                retorno.</td>
+            </tr>
+            <tr>
+              <td><code>salarioBruto</code></td>
+              <td>Campo previsto na mesclagem, obtido de <code>referenceSalary</code>.</td>
+            </tr>
+            <tr>
+              <td><code>salarioLiquido</code></td>
+              <td>Campo previsto na mesclagem, obtido de <code>netValue</code>.</td>
+            </tr>
+            <tr>
+              <td><code>contriAssistencial</code></td>
+              <td>Valor previsto de <code>wageTypes[1].actualValue</code>.</td>
+            </tr>
+            <tr>
+              <td><code>dsrDeFalta</code></td>
+              <td>Valor previsto de <code>wageTypes[2].actualValue</code>.</td>
+            </tr>
+            <tr>
+              <td><code>faltasNaoJustifDias</code></td>
+              <td>Valor previsto de <code>wageTypes[3].actualValue</code>.</td>
+            </tr>
+            <tr>
+              <td><code>inss</code></td>
+              <td>Valor previsto de <code>wageTypes[4].actualValue</code>.</td>
+            </tr>
+            <tr>
+              <td><code>valeRefeicao</code></td>
+              <td>Valor previsto de <code>wageTypes[5].actualValue</code>.</td>
+            </tr>
+            <tr>
+              <td><code>valeTransporte</code></td>
+              <td>Valor previsto de <code>wageTypes[6].actualValue</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>Importante:</strong> os campos de descontos e benefícios são produzidos apenas pelo node de
+          mesclagem, atualmente desativado. A ausência de um índice ou holerite correspondente resulta em
+          <code>null</code>.</p>
+      </section>
+      <section class="section">
+        <h2 id="troubleshooting">Troubleshooting</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Problema</th>
+              <th scope="col">Possível causa</th>
+              <th scope="col">Ação recomendada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Webhook não responde como esperado</td>
+              <td>Workflow inativo e dois nodes essenciais desativados.</td>
+              <td>Validar a cadeia de execução antes de ativar ou disponibilizar o endpoint.</td>
+            </tr>
+            <tr>
+              <td>Somente três holerites</td>
+              <td><code>limit=3</code> sem paginação.</td>
+              <td>Implementar paginação apenas após validar a regra e o volume necessário.</td>
+            </tr>
+            <tr>
+              <td>Matrícula nula</td>
+              <td><code>reportLink</code> não contém <code>dado_EAbrCad=</code> seguido de números.</td>
+              <td>Inspecionar a estrutura dos links da Senior.</td>
+            </tr>
+            <tr>
+              <td>Descontos atribuídos incorretamente</td>
+              <td>Rubricas identificadas por posição fixa em <code>wageTypes</code>.</td>
+              <td>Conferir código e descrição de cada rubrica antes de usar em relatórios.</td>
+            </tr>
+            <tr>
+              <td>Eventos com colunas inesperadas</td>
+              <td>O Code cria nomes dinâmicos a partir de <code>evento.name</code>.</td>
+              <td>Inspecionar os eventos retornados e tratar nomes duplicados.</td>
+            </tr>
+            <tr>
+              <td>Salário divergente entre referências</td>
+              <td>O mapa por matrícula mantém o último holerite encontrado.</td>
+              <td>Validar <code>paymentReference</code> e duplicidades.</td>
+            </tr>
+            <tr>
+              <td>Falha ao formatar token</td>
+              <td><code>jsonToken</code> ausente ou inválido.</td>
+              <td>Verificar o retorno da autenticação Senior.</td>
+            </tr>
+            <tr>
+              <td>Falha na mesclagem</td>
+              <td>Consulta de funcionários desativada ou matrículas incompatíveis.</td>
+              <td>Validar os dois conjuntos antes de habilitar a etapa.</td>
+            </tr>
+            <tr>
+              <td>Credenciais expostas</td>
+              <td>Segredos embutidos no JSON.</td>
+              <td>Rotacionar senha/token e migrar para credenciais seguras do n8n.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="historico">Histórico de alterações</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Alteração</th>
+              <th scope="col">Responsável</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>08/12/2026</td>
+              <td>Documentação inicial do fluxo 6.8, incluindo arquitetura, nodes, APIs, códigos, campos e
+                troubleshooting.</td>
+              <td>Kaique Tinti</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <footer class="footer">Última atualização: <time id="updated"></time></footer>
+    </main>
+  </div>
+  <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>

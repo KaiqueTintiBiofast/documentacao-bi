@@ -56,7 +56,8 @@
           <div class="step">Upsert row(s) → Data Table funcionarios</div>
         </div>
         <p>O <code>Loop Over Items</code> percorre os funcionários em lotes de 10. A saída de conclusão segue para
-          <code>Aggregate</code>; a saída de processamento chama o detalhe de cada pessoa e retorna ao loop.</p>
+          <code>Aggregate</code>; a saída de processamento chama o detalhe de cada pessoa e retorna ao loop.
+        </p>
       </section>
       <section class="section">
         <h2 id="n8n">Fluxo n8n</h2>
@@ -94,7 +95,8 @@
               <td>Code in JavaScript</td>
               <td>Expande a lista de funcionários.</td>
               <td>Lê <code>items[0].json.data</code> e cria um item para cada pessoa, com <code>id</code>,
-                <code>registration</code>, <code>name</code> e <code>statusStr</code>.</td>
+                <code>registration</code>, <code>name</code> e <code>statusStr</code>.
+              </td>
             </tr>
             <tr>
               <td>Loop Over Items</td>
@@ -128,7 +130,8 @@
               <td>Upsert row(s)</td>
               <td>Insere ou atualiza os funcionários.</td>
               <td>Data Table <code>funcionarios</code>; operação <code>upsert</code>; condição
-                <code>registration = {{$json.registration}}</code>; mapeia cinco colunas.</td>
+                <code>registration = {{$json.registration}}</code>; mapeia cinco colunas.
+              </td>
             </tr>
           </tbody>
         </table>

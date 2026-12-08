@@ -1,29 +1,131 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>1.1 Pacientes por Unidade</title>
   <link rel="stylesheet" href="../assets/css/styles.css">
 </head>
+
 <body>
   <div class="top-bar"></div>
   <div class="app-shell">
-    <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside>
+    <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+      <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+    </aside>
     <main class="container">
-      <header class="header"><h1>1.1 Pacientes por Unidade</h1><span class="badge production">Em Produção</span></header>
+      <header class="header">
+        <h1>1.1 Pacientes por Unidade</h1><span class="badge production">Em Produção</span>
+      </header>
       <section class="info-grid" aria-label="Informações rápidas">
         <div class="info-card"><strong>Área</strong><span>Outros</span></div>
         <div class="info-card"><strong>Origem histórica</strong><span>Não possui</span></div>
         <div class="info-card"><strong>Status</strong><span>Em Produção</span></div>
         <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
-        <div class="info-card"><strong>Frequência / destino</strong><span>Webhook (Power BI) e mensal (CSV por e-mail)</span></div>
+        <div class="info-card"><strong>Frequência / destino</strong><span>Webhook (Power BI) e mensal (CSV por
+            e-mail)</span></div>
       </section>
-      <nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav>
-<section class="section"><h2 id="objetivo">Objetivo</h2><p>Consultar a quantidade de pacientes distintos e a quantidade total de exames por data de atendimento, unidade de coleta e convênio, disponibilizando os resultados ao Power BI sob demanda e enviando um CSV mensal por e-mail.</p></section>
-<section class="section"><h2 id="arquitetura">Arquitetura</h2><h3>Execução via Webhook</h3><div class="flow flow-vertical" role="img" aria-label="Execução via Webhook"><div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span><div class="step">If (True)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Power BI</div></div><h3>Execução mensal</h3><div class="flow flow-vertical" role="img" aria-label="Execução mensal"><div class="step">Schedule Trigger</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code in JavaScript</div><span class="arrow" aria-hidden="true">↓</span><div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span><div class="step">If (False)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Convert to File</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Send an Email</div></div></section>
-<section class="section"><h2 id="n8n">Fluxo n8n</h2><p>Os dois gatilhos compartilham a consulta e o tratamento dos dados. O node If direciona a execução exclusivamente para o retorno HTTP ou para o envio do arquivo.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody><tr><td>Webhook - PB 1.1 Pacientes por Unidade</td><td>Inicia consulta sob demanda.</td><td>POST /api/pb/1/1; autenticação por cabeçalho; dt_ini e dt_fin no body.</td></tr><tr><td>Schedule Trigger</td><td>Inicia extração mensal.</td><td>Periodicidade mensal, às 05h; fuso America/Sao_Paulo.</td></tr><tr><td>Code in JavaScript</td><td>Calcula intervalo do mês anterior.</td><td>Gera body.dt_ini, body.dt_fin e referencia AAAA_MM.</td></tr><tr><td>MySQL - PB 1.1 Pacientes por Unidade</td><td>Executa a consulta no banco AR.</td><td>Consulta cad_pac e exames; usa o período do body.</td></tr><tr><td>Code - Formatar Resultado Final</td><td>Organiza os campos retornados.</td><td>Mapeia os oito campos do resultado sem alteração adicional.</td></tr><tr><td>If</td><td>Separa a saída por gatilho.</td><td>Webhook executado: True; agendamento: False.</td></tr><tr><td>Respond to Webhook - PB 1.1 Pacientes por Unidade</td><td>Responde à chamada HTTP.</td><td>Retorna um array JSON.</td></tr><tr><td>Convert to File</td><td>Gera arquivo para a rotina mensal.</td><td>CSV; nome configurado a partir de referencia, removendo o sublinhado.</td></tr><tr><td>Send an Email</td><td>Envia o CSV como anexo.</td><td>Assunto: PB 1.1 Pacientes por Unidade; envio para o próprio responsável.</td></tr></tbody></table></section>
-<section class="section"><h2 id="sql">SQL</h2><p>Consulta original do workflow. O filtro comentado de convênios não está ativo.</p><div class="code-actions"><button type="button" data-copy-target="sql-query" data-copy-status="sql-query-status">Copiar SQL</button><span class="copy-status" id="sql-query-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="sql-query">SELECT
+      <nav class="summary" aria-label="Sumário da página">
+        <h2>Sumário</h2>
+        <ul id="summary-list"></ul>
+      </nav>
+      <section class="section">
+        <h2 id="objetivo">Objetivo</h2>
+        <p>Consultar a quantidade de pacientes distintos e a quantidade total de exames por data de atendimento, unidade
+          de coleta e convênio, disponibilizando os resultados ao Power BI sob demanda e enviando um CSV mensal por
+          e-mail.</p>
+      </section>
+      <section class="section">
+        <h2 id="arquitetura">Arquitetura</h2>
+        <h3>Execução via Webhook</h3>
+        <div class="flow flow-vertical" role="img" aria-label="Execução via Webhook">
+          <div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">If (True)</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Power BI</div>
+        </div>
+        <h3>Execução mensal</h3>
+        <div class="flow flow-vertical" role="img" aria-label="Execução mensal">
+          <div class="step">Schedule Trigger</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code in JavaScript</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">If (False)</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Convert to File</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Send an Email</div>
+        </div>
+      </section>
+      <section class="section">
+        <h2 id="n8n">Fluxo n8n</h2>
+        <p>Os dois gatilhos compartilham a consulta e o tratamento dos dados. O node If direciona a execução
+          exclusivamente para o retorno HTTP ou para o envio do arquivo.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Node</th>
+              <th scope="col">Função</th>
+              <th scope="col">Configurações relevantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Webhook - PB 1.1 Pacientes por Unidade</td>
+              <td>Inicia consulta sob demanda.</td>
+              <td>POST /api/pb/1/1; autenticação por cabeçalho; dt_ini e dt_fin no body.</td>
+            </tr>
+            <tr>
+              <td>Schedule Trigger</td>
+              <td>Inicia extração mensal.</td>
+              <td>Periodicidade mensal, às 05h; fuso America/Sao_Paulo.</td>
+            </tr>
+            <tr>
+              <td>Code in JavaScript</td>
+              <td>Calcula intervalo do mês anterior.</td>
+              <td>Gera body.dt_ini, body.dt_fin e referencia AAAA_MM.</td>
+            </tr>
+            <tr>
+              <td>MySQL - PB 1.1 Pacientes por Unidade</td>
+              <td>Executa a consulta no banco AR.</td>
+              <td>Consulta cad_pac e exames; usa o período do body.</td>
+            </tr>
+            <tr>
+              <td>Code - Formatar Resultado Final</td>
+              <td>Organiza os campos retornados.</td>
+              <td>Mapeia os oito campos do resultado sem alteração adicional.</td>
+            </tr>
+            <tr>
+              <td>If</td>
+              <td>Separa a saída por gatilho.</td>
+              <td>Webhook executado: True; agendamento: False.</td>
+            </tr>
+            <tr>
+              <td>Respond to Webhook - PB 1.1 Pacientes por Unidade</td>
+              <td>Responde à chamada HTTP.</td>
+              <td>Retorna um array JSON.</td>
+            </tr>
+            <tr>
+              <td>Convert to File</td>
+              <td>Gera arquivo para a rotina mensal.</td>
+              <td>CSV; nome configurado a partir de referencia, removendo o sublinhado.</td>
+            </tr>
+            <tr>
+              <td>Send an Email</td>
+              <td>Envia o CSV como anexo.</td>
+              <td>Assunto: PB 1.1 Pacientes por Unidade; envio para o próprio responsável.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="sql">SQL</h2>
+        <p>Consulta original do workflow. O filtro comentado de convênios não está ativo.</p>
+        <div class="code-actions"><button type="button" data-copy-target="sql-query"
+            data-copy-status="sql-query-status">Copiar SQL</button><span class="copy-status" id="sql-query-status"
+            role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="sql-query">SELECT
   DATE(a.DATAENTRADA) AS data_referencia,
   DATE(a.DATAENTRADA) AS data_cadastro,
   a.COLETA AS cod_coleta,
@@ -42,9 +144,64 @@ GROUP BY
   a.COLETA,
   a.NOMECOL,
   a.CONVENIO,
-  a.NOMECON;</code></pre></section>
-<section class="section"><h2 id="campos">Campos retornados</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td>data_referencia</td><td>Data de entrada do atendimento, sem horário.</td></tr><tr><td>data_cadastro</td><td>Data de entrada do atendimento, sem horário.</td></tr><tr><td>cod_coleta</td><td>Código da unidade de coleta.</td></tr><tr><td>nome_coleta</td><td>Nome da unidade de coleta.</td></tr><tr><td>cod_convenio</td><td>Código do convênio.</td></tr><tr><td>nome_convenio</td><td>Nome do convênio.</td></tr><tr><td>quantidade_pacientes</td><td>Quantidade de RAs distintos no agrupamento.</td></tr><tr><td>quantidade_total</td><td>Soma do campo qexa dos exames associados.</td></tr></tbody></table></section>
-<section class="section"><h2 id="agendamento">Agendamento e arquivo</h2><p>O agendamento mensal calcula o primeiro e o último dia do mês anterior. A referência gerada segue o formato <code>AAAA_MM</code>.</p><p>Na configuração atual, o nome do CSV remove o sublinhado da referência: <code>2026_11</code> gera <code>202611.csv</code>. Para preservar o sublinhado, é necessário ajustar a expressão no Convert to File.</p><div class="code-actions"><button type="button" data-copy-target="date-code" data-copy-status="date-code-status">Copiar JavaScript</button><span class="copy-status" id="date-code-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="date-code">const hoje = new Date();
+  a.NOMECON;</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="campos">Campos retornados</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Campo</th>
+              <th scope="col">Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>data_referencia</td>
+              <td>Data de entrada do atendimento, sem horário.</td>
+            </tr>
+            <tr>
+              <td>data_cadastro</td>
+              <td>Data de entrada do atendimento, sem horário.</td>
+            </tr>
+            <tr>
+              <td>cod_coleta</td>
+              <td>Código da unidade de coleta.</td>
+            </tr>
+            <tr>
+              <td>nome_coleta</td>
+              <td>Nome da unidade de coleta.</td>
+            </tr>
+            <tr>
+              <td>cod_convenio</td>
+              <td>Código do convênio.</td>
+            </tr>
+            <tr>
+              <td>nome_convenio</td>
+              <td>Nome do convênio.</td>
+            </tr>
+            <tr>
+              <td>quantidade_pacientes</td>
+              <td>Quantidade de RAs distintos no agrupamento.</td>
+            </tr>
+            <tr>
+              <td>quantidade_total</td>
+              <td>Soma do campo qexa dos exames associados.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="agendamento">Agendamento e arquivo</h2>
+        <p>O agendamento mensal calcula o primeiro e o último dia do mês anterior. A referência gerada segue o formato
+          <code>AAAA_MM</code>.</p>
+        <p>Na configuração atual, o nome do CSV remove o sublinhado da referência: <code>2026_11</code> gera
+          <code>202611.csv</code>. Para preservar o sublinhado, é necessário ajustar a expressão no Convert to File.</p>
+        <div class="code-actions"><button type="button" data-copy-target="date-code"
+            data-copy-status="date-code-status">Copiar JavaScript</button><span class="copy-status"
+            id="date-code-status" role="status" aria-live="polite"></span></div>
+        <pre
+          class="code"><code id="date-code">const hoje = new Date();
 const ultimoDiaMesAnterior = new Date(hoje.getFullYear(), hoje.getMonth(), 0);
 const primeiroDiaMesAnterior = new Date(ultimoDiaMesAnterior.getFullYear(), ultimoDiaMesAnterior.getMonth(), 1);
 const formatarData = (data) =&gt; {
@@ -55,12 +212,81 @@ const formatarData = (data) =&gt; {
 };
 const ano = primeiroDiaMesAnterior.getFullYear();
 const mes = String(primeiroDiaMesAnterior.getMonth() + 1).padStart(2, &#x27;0&#x27;);
-return [{json: {body: {dt_ini: formatarData(primeiroDiaMesAnterior), dt_fin: formatarData(ultimoDiaMesAnterior)}, referencia: `${ano}_${mes}`}}];</code></pre></section>
-<section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody><tr><td>Webhook sem resposta</td><td>If ou Respond to Webhook fora do caminho True.</td><td>Verificar a expressão isExecuted e as conexões.</td></tr><tr><td>Webhook também envia e-mail</td><td>Saída do Code conectada diretamente ao Convert to File ou If incorreto.</td><td>Manter apenas o caminho False do If ligado ao Convert to File.</td></tr><tr><td>Node Code in JavaScript não executado</td><td>Tentativa de gerar CSV a partir de uma execução pelo Webhook ou teste isolado.</td><td>Executar o fluxo pelo Schedule Trigger e conferir o caminho do If.</td></tr><tr><td>CSV com nome inesperado</td><td>Expressão replace remove o sublinhado da referência.</td><td>Revisar a expressão de nome do arquivo.</td></tr><tr><td>Consulta sem dados</td><td>Período informado sem registros ou parâmetros ausentes.</td><td>Validar dt_ini e dt_fin e testar a SQL no banco.</td></tr><tr><td>Contagens divergentes</td><td>Join com exames pode gerar múltiplas linhas por RA.</td><td>Conferir COUNT(DISTINCT a.RA) e SUM(b.qexa) conforme a regra do indicador.</td></tr><tr><td>Falha no envio de e-mail</td><td>Erro de SMTP ou anexo ausente.</td><td>Conferir execução do Convert to File e configuração de anexo data.</td></tr></tbody></table></section>
-<section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>02/12/2026</td><td>Documentação do fluxo com execução sob demanda e mensal, incluindo ramificação If, SQL e geração de CSV.</td><td>Kaique Tinti</td></tr></tbody></table></section>
+return [{json: {body: {dt_ini: formatarData(primeiroDiaMesAnterior), dt_fin: formatarData(ultimoDiaMesAnterior)}, referencia: `${ano}_${mes}`}}];</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="troubleshooting">Troubleshooting</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Problema</th>
+              <th scope="col">Possível causa</th>
+              <th scope="col">Ação recomendada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Webhook sem resposta</td>
+              <td>If ou Respond to Webhook fora do caminho True.</td>
+              <td>Verificar a expressão isExecuted e as conexões.</td>
+            </tr>
+            <tr>
+              <td>Webhook também envia e-mail</td>
+              <td>Saída do Code conectada diretamente ao Convert to File ou If incorreto.</td>
+              <td>Manter apenas o caminho False do If ligado ao Convert to File.</td>
+            </tr>
+            <tr>
+              <td>Node Code in JavaScript não executado</td>
+              <td>Tentativa de gerar CSV a partir de uma execução pelo Webhook ou teste isolado.</td>
+              <td>Executar o fluxo pelo Schedule Trigger e conferir o caminho do If.</td>
+            </tr>
+            <tr>
+              <td>CSV com nome inesperado</td>
+              <td>Expressão replace remove o sublinhado da referência.</td>
+              <td>Revisar a expressão de nome do arquivo.</td>
+            </tr>
+            <tr>
+              <td>Consulta sem dados</td>
+              <td>Período informado sem registros ou parâmetros ausentes.</td>
+              <td>Validar dt_ini e dt_fin e testar a SQL no banco.</td>
+            </tr>
+            <tr>
+              <td>Contagens divergentes</td>
+              <td>Join com exames pode gerar múltiplas linhas por RA.</td>
+              <td>Conferir COUNT(DISTINCT a.RA) e SUM(b.qexa) conforme a regra do indicador.</td>
+            </tr>
+            <tr>
+              <td>Falha no envio de e-mail</td>
+              <td>Erro de SMTP ou anexo ausente.</td>
+              <td>Conferir execução do Convert to File e configuração de anexo data.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="historico">Histórico de alterações</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Alteração</th>
+              <th scope="col">Responsável</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>02/12/2026</td>
+              <td>Documentação do fluxo com execução sob demanda e mensal, incluindo ramificação If, SQL e geração de
+                CSV.</td>
+              <td>Kaique Tinti</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
       <footer class="footer">Última atualização: <time id="updated"></time></footer>
     </main>
   </div>
   <script src="../assets/js/app.js" defer></script>
 </body>
+
 </html>

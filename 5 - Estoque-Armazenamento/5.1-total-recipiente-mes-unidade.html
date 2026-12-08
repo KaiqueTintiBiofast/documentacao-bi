@@ -1,19 +1,110 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>5.1 Total Recipiente Mês, Unidade</title><link rel="stylesheet" href="../assets/css/styles.css"><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Jg6_akukHYTOtYfXxOqX8RLWP9XgnMTtO7qsxnD2pKyfuChAF8rrSYK6DaRrGI8RdI9FHktys7xUV3INQDNJT9SpEddQjgqMnTHGpmnAviyG9UUI0a_EGCGrngX0DxRO_htroG4eoCjQ-5ivMfvno_fkCueF4ziWxIvnQrXjhzSdqt2csaWt6JlROIsDTCE_aP38l2xYKuXEDbm5en6O3UBkMZjS_wf6GK409e0LGE24A1GDGEd3q2uJZUCuJs0hk0eEgOtC4tKgFc0_eCP5PneQaw8Gh8twyTyu0OUMcrG8IDbGu_Pp8zso_Og6GS3v25k5gUlYaJvH-thAHnKiJA" charset="UTF-8"></script></head>
-<body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container">
-<header class="header"><h1>5.1 Total Recipiente Mês, Unidade</h1><span class="badge">Em Teste</span></header>
-<section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Estoque / Armazenamento</span></div><div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div><div class="info-card"><strong>Status</strong><span>Em Teste (workflow inativo no JSON)</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div></section>
-<nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav>
-<section class="section"><h2 id="objetivo">Objetivo</h2><p>Consultar, no banco AR, a quantidade de códigos externos distintos por posto de coleta, unidade, recipiente e mês de entrada do atendimento, considerando o período informado na requisição.</p><p>Disponibilizar o resultado agregado em JSON para consumo no Power BI. A contagem é feita por <code>COUNT(DISTINCT COD_EXT)</code>, e não pela quantidade total de linhas ou recipientes físicos.</p></section>
-<section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Webhook, MySQL, Code, Respond to Webhook e Power BI"><div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Power BI</div></div></section>
-<section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O fluxo recebe um intervalo de datas, consulta e agrupa os dados, formata os registros e os devolve como array JSON. No arquivo exportado, o workflow está <strong>inativo</strong>.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody>
-<tr><td>Webhook - TOTAL RECIPIENTE MES, UNIDADE</td><td>Recebe a requisição.</td><td>Método POST; rota <code>/api/pb/5/1</code>; Header Auth: <code>Authorization BI</code>; body: <code>dt_ini</code> e <code>dt_fin</code>.</td></tr>
-<tr><td>MySQL - TOTAL RECIPIENTE MES, UNIDADE</td><td>Consulta e agrupa os códigos externos por posto, unidade, recipiente e mês.</td><td>Banco AR SaveInCloud; filtro <code>a.DATAENTRADA</code> entre as datas recebidas; índice <code>I_CAD_PAC6</code>; contagem distinta de <code>COD_EXT</code>.</td></tr>
-<tr><td>Code - Formatar Resultado Final</td><td>Seleciona os campos da resposta.</td><td>Mapeia <code>COD_POSTO</code>, <code>UNIDADE</code>, <code>RECIPIENTE</code>, <code>MES</code>, <code>ct_t</code> e <code>ct_v</code>. O SQL atual não fornece <code>ct_t</code>.</td></tr>
-<tr><td>Respond to Webhook - TOTAL RECIPIENTE MES, UNIDADE</td><td>Devolve os registros ao consumidor.</td><td>Formato JSON; expressão <code>{{ $input.all().map(item =&gt; item.json) }}</code>.</td></tr>
-</tbody></table><p><strong>Atenção:</strong> no JSON exportado, a conexão do node MySQL ao Code e a do Code ao Respond estão presentes, mas não consta uma conexão de saída do Respond, o que é normal para o último node.</p></section>
-<section class="section"><h2 id="sql">SQL</h2><p>A consulta relaciona postos, atendimentos, exames, códigos externos, cadastro de exames e recipientes. O <code>LEFT JOIN</code> com <code>cad_recep</code> permite resultados sem nome de recipiente associado. O período usa <code>DATAENTRADA</code>, e o mês é formatado como <code>AAAA/MM</code>.</p><div class="code-actions"><button type="button" data-copy-target="sql-query" data-copy-status="sql-copy-status">Copiar SQL</button><span class="copy-status" id="sql-copy-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="sql-query">SELECT
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5.1 Total Recipiente Mês, Unidade</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <script type="text/javascript"
+        src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Jg6_akukHYTOtYfXxOqX8RLWP9XgnMTtO7qsxnD2pKyfuChAF8rrSYK6DaRrGI8RdI9FHktys7xUV3INQDNJT9SpEddQjgqMnTHGpmnAviyG9UUI0a_EGCGrngX0DxRO_htroG4eoCjQ-5ivMfvno_fkCueF4ziWxIvnQrXjhzSdqt2csaWt6JlROIsDTCE_aP38l2xYKuXEDbm5en6O3UBkMZjS_wf6GK409e0LGE24A1GDGEd3q2uJZUCuJs0hk0eEgOtC4tKgFc0_eCP5PneQaw8Gh8twyTyu0OUMcrG8IDbGu_Pp8zso_Og6GS3v25k5gUlYaJvH-thAHnKiJA"
+        charset="UTF-8"></script>
+</head>
+
+<body>
+    <div class="top-bar"></div>
+    <div class="app-shell">
+        <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+            <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+        </aside>
+        <main class="container">
+            <header class="header">
+                <h1>5.1 Total Recipiente Mês, Unidade</h1><span class="badge">Em Teste</span>
+            </header>
+            <section class="info-grid" aria-label="Informações rápidas">
+                <div class="info-card"><strong>Área</strong><span>Estoque / Armazenamento</span></div>
+                <div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div>
+                <div class="info-card"><strong>Status</strong><span>Em Teste (workflow inativo no JSON)</span></div>
+                <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+                <div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div>
+            </section>
+            <nav class="summary" aria-label="Sumário da página">
+                <h2>Sumário</h2>
+                <ul id="summary-list"></ul>
+            </nav>
+            <section class="section">
+                <h2 id="objetivo">Objetivo</h2>
+                <p>Consultar, no banco AR, a quantidade de códigos externos distintos por posto de coleta, unidade,
+                    recipiente e mês de entrada do atendimento, considerando o período informado na requisição.</p>
+                <p>Disponibilizar o resultado agregado em JSON para consumo no Power BI. A contagem é feita por
+                    <code>COUNT(DISTINCT COD_EXT)</code>, e não pela quantidade total de linhas ou recipientes físicos.
+                </p>
+            </section>
+            <section class="section">
+                <h2 id="arquitetura">Arquitetura</h2>
+                <div class="flow flow-vertical" role="img"
+                    aria-label="Webhook, MySQL, Code, Respond to Webhook e Power BI">
+                    <div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">Code - Formatar Resultado Final</div><span class="arrow"
+                        aria-hidden="true">↓</span>
+                    <div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+                    <div class="step">Power BI</div>
+                </div>
+            </section>
+            <section class="section">
+                <h2 id="n8n">Fluxo n8n</h2>
+                <p>O fluxo recebe um intervalo de datas, consulta e agrupa os dados, formata os registros e os devolve
+                    como array JSON. No arquivo exportado, o workflow está <strong>inativo</strong>.</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Node</th>
+                            <th scope="col">Função</th>
+                            <th scope="col">Configurações relevantes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Webhook - TOTAL RECIPIENTE MES, UNIDADE</td>
+                            <td>Recebe a requisição.</td>
+                            <td>Método POST; rota <code>/api/pb/5/1</code>; Header Auth: <code>Authorization BI</code>;
+                                body: <code>dt_ini</code> e <code>dt_fin</code>.</td>
+                        </tr>
+                        <tr>
+                            <td>MySQL - TOTAL RECIPIENTE MES, UNIDADE</td>
+                            <td>Consulta e agrupa os códigos externos por posto, unidade, recipiente e mês.</td>
+                            <td>Banco AR SaveInCloud; filtro <code>a.DATAENTRADA</code> entre as datas recebidas; índice
+                                <code>I_CAD_PAC6</code>; contagem distinta de <code>COD_EXT</code>.</td>
+                        </tr>
+                        <tr>
+                            <td>Code - Formatar Resultado Final</td>
+                            <td>Seleciona os campos da resposta.</td>
+                            <td>Mapeia <code>COD_POSTO</code>, <code>UNIDADE</code>, <code>RECIPIENTE</code>,
+                                <code>MES</code>, <code>ct_t</code> e <code>ct_v</code>. O SQL atual não fornece
+                                <code>ct_t</code>.</td>
+                        </tr>
+                        <tr>
+                            <td>Respond to Webhook - TOTAL RECIPIENTE MES, UNIDADE</td>
+                            <td>Devolve os registros ao consumidor.</td>
+                            <td>Formato JSON; expressão <code>{{ $input.all().map(item =&gt; item.json) }}</code>.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p><strong>Atenção:</strong> no JSON exportado, a conexão do node MySQL ao Code e a do Code ao Respond
+                    estão presentes, mas não consta uma conexão de saída do Respond, o que é normal para o último node.
+                </p>
+            </section>
+            <section class="section">
+                <h2 id="sql">SQL</h2>
+                <p>A consulta relaciona postos, atendimentos, exames, códigos externos, cadastro de exames e
+                    recipientes. O <code>LEFT JOIN</code> com <code>cad_recep</code> permite resultados sem nome de
+                    recipiente associado. O período usa <code>DATAENTRADA</code>, e o mês é formatado como
+                    <code>AAAA/MM</code>.</p>
+                <div class="code-actions"><button type="button" data-copy-target="sql-query"
+                        data-copy-status="sql-copy-status">Copiar SQL</button><span class="copy-status"
+                        id="sql-copy-status" role="status" aria-live="polite"></span></div>
+                <pre class="code"><code id="sql-query">SELECT
     COD_POSTO,
     UNIDADE,
     RECIPIENTE,
@@ -48,24 +139,132 @@ GROUP BY
     MES
 ORDER BY
     UNIDADE,
-    COUNT(DISTINCT COD_EXT) DESC;</code></pre></section>
-<section class="section"><h2 id="campos">Campos retornados</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody>
-<tr><td><code>COD_POSTO</code></td><td>Código do posto de coleta (<code>cad_posto.posto</code>).</td></tr>
-<tr><td><code>UNIDADE</code></td><td>Nome da unidade ou posto (<code>cad_posto.nome</code>).</td></tr>
-<tr><td><code>RECIPIENTE</code></td><td>Nome do recipiente vinculado ao cadastro do exame; pode ser nulo.</td></tr>
-<tr><td><code>MES</code></td><td>Mês e ano da entrada do atendimento, formato AAAA/MM.</td></tr>
-<tr><td><code>ct_v</code></td><td>Quantidade de valores distintos de <code>COD_EXT</code> por agrupamento.</td></tr>
-</tbody></table><p><strong>Campo presente no Code, mas ausente no SQL:</strong> <code>ct_t</code>. O node tenta incluí-lo, porém seu valor não é produzido pela consulta atual. Em uma serialização JSON padrão, propriedades com valor <code>undefined</code> são omitidas.</p></section>
-<section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody>
-<tr><td><code>ct_t</code> não aparece no Power BI</td><td>O SQL não retorna essa coluna, embora o Code a referencie.</td><td>Confirmar se o indicador é necessário e alinhar SQL e Code antes de adicioná-lo.</td></tr>
-<tr><td>Quantidade diferente do esperado</td><td><code>COUNT(DISTINCT COD_EXT)</code> elimina códigos repetidos dentro do agrupamento.</td><td>Comparar a contagem distinta com a regra de negócio e validar os relacionamentos.</td></tr>
-<tr><td>Recipiente vazio ou nulo</td><td>Não há correspondência em <code>cad_recep</code> ou o cadastro não possui recipiente.</td><td>Verificar <code>cad_exame.ID_RECEP</code> e <code>cad_recep.ID_RECEP</code>.</td></tr>
-<tr><td>Registros ausentes</td><td>Os <code>INNER JOINs</code> exigem correspondência em atendimentos, exames, códigos externos e cadastro de exames.</td><td>Validar os vínculos por <code>RA</code>, <code>pai</code> e <code>mneumonico</code>.</td></tr>
-<tr><td>Consulta sem resultados</td><td>Período inválido, sem dados ou parâmetros não enviados no body.</td><td>Conferir <code>dt_ini</code>, <code>dt_fin</code> e <code>a.DATAENTRADA</code>.</td></tr>
-<tr><td>Erro de autenticação</td><td>Header Auth ausente ou inválido.</td><td>Conferir a credencial <code>Authorization BI</code>.</td></tr>
-<tr><td>Endpoint de produção indisponível</td><td>O workflow aparece inativo no JSON exportado.</td><td>Verificar a ativação e a URL efetivamente publicada no n8n.</td></tr>
-<tr><td>Erro ou lentidão no MySQL</td><td>Volume elevado de registros ou custo dos relacionamentos e da contagem distinta.</td><td>Testar períodos menores e analisar o plano de execução, sem alterar regras de negócio.</td></tr>
-<tr><td>Falha na atualização do Power BI</td><td>Erro no POST, mudança do esquema ou resposta inesperada.</td><td>Testar o endpoint e conferir a saída de cada node.</td></tr>
-</tbody></table></section>
-<section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>08/12/2026</td><td>Documentação inicial do fluxo 5.1, incluindo arquitetura, nodes, SQL, campos retornados e troubleshooting.</td><td>Kaique Tinti</td></tr></tbody></table></section>
-<footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>
+    COUNT(DISTINCT COD_EXT) DESC;</code></pre>
+            </section>
+            <section class="section">
+                <h2 id="campos">Campos retornados</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>COD_POSTO</code></td>
+                            <td>Código do posto de coleta (<code>cad_posto.posto</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>UNIDADE</code></td>
+                            <td>Nome da unidade ou posto (<code>cad_posto.nome</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>RECIPIENTE</code></td>
+                            <td>Nome do recipiente vinculado ao cadastro do exame; pode ser nulo.</td>
+                        </tr>
+                        <tr>
+                            <td><code>MES</code></td>
+                            <td>Mês e ano da entrada do atendimento, formato AAAA/MM.</td>
+                        </tr>
+                        <tr>
+                            <td><code>ct_v</code></td>
+                            <td>Quantidade de valores distintos de <code>COD_EXT</code> por agrupamento.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p><strong>Campo presente no Code, mas ausente no SQL:</strong> <code>ct_t</code>. O node tenta
+                    incluí-lo, porém seu valor não é produzido pela consulta atual. Em uma serialização JSON padrão,
+                    propriedades com valor <code>undefined</code> são omitidas.</p>
+            </section>
+            <section class="section">
+                <h2 id="troubleshooting">Troubleshooting</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Problema</th>
+                            <th scope="col">Possível causa</th>
+                            <th scope="col">Ação recomendada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>ct_t</code> não aparece no Power BI</td>
+                            <td>O SQL não retorna essa coluna, embora o Code a referencie.</td>
+                            <td>Confirmar se o indicador é necessário e alinhar SQL e Code antes de adicioná-lo.</td>
+                        </tr>
+                        <tr>
+                            <td>Quantidade diferente do esperado</td>
+                            <td><code>COUNT(DISTINCT COD_EXT)</code> elimina códigos repetidos dentro do agrupamento.
+                            </td>
+                            <td>Comparar a contagem distinta com a regra de negócio e validar os relacionamentos.</td>
+                        </tr>
+                        <tr>
+                            <td>Recipiente vazio ou nulo</td>
+                            <td>Não há correspondência em <code>cad_recep</code> ou o cadastro não possui recipiente.
+                            </td>
+                            <td>Verificar <code>cad_exame.ID_RECEP</code> e <code>cad_recep.ID_RECEP</code>.</td>
+                        </tr>
+                        <tr>
+                            <td>Registros ausentes</td>
+                            <td>Os <code>INNER JOINs</code> exigem correspondência em atendimentos, exames, códigos
+                                externos e cadastro de exames.</td>
+                            <td>Validar os vínculos por <code>RA</code>, <code>pai</code> e <code>mneumonico</code>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Consulta sem resultados</td>
+                            <td>Período inválido, sem dados ou parâmetros não enviados no body.</td>
+                            <td>Conferir <code>dt_ini</code>, <code>dt_fin</code> e <code>a.DATAENTRADA</code>.</td>
+                        </tr>
+                        <tr>
+                            <td>Erro de autenticação</td>
+                            <td>Header Auth ausente ou inválido.</td>
+                            <td>Conferir a credencial <code>Authorization BI</code>.</td>
+                        </tr>
+                        <tr>
+                            <td>Endpoint de produção indisponível</td>
+                            <td>O workflow aparece inativo no JSON exportado.</td>
+                            <td>Verificar a ativação e a URL efetivamente publicada no n8n.</td>
+                        </tr>
+                        <tr>
+                            <td>Erro ou lentidão no MySQL</td>
+                            <td>Volume elevado de registros ou custo dos relacionamentos e da contagem distinta.</td>
+                            <td>Testar períodos menores e analisar o plano de execução, sem alterar regras de negócio.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Falha na atualização do Power BI</td>
+                            <td>Erro no POST, mudança do esquema ou resposta inesperada.</td>
+                            <td>Testar o endpoint e conferir a saída de cada node.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+            <section class="section">
+                <h2 id="historico">Histórico de alterações</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Alteração</th>
+                            <th scope="col">Responsável</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>08/12/2026</td>
+                            <td>Documentação inicial do fluxo 5.1, incluindo arquitetura, nodes, SQL, campos retornados
+                                e troubleshooting.</td>
+                            <td>Kaique Tinti</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+            <footer class="footer">Última atualização: <time id="updated"></time></footer>
+        </main>
+    </div>
+    <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>
