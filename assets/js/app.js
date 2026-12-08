@@ -56,9 +56,9 @@ const workflowAreas = [
         icon: "",
         path: "6 - Recursos-Humanos/",
         workflows: [
-            { file: "6.1-controlid-funcionarios-escalas.html", title: "6.1 ControlID - Dados Funcionários - Escalas ID" },
+            { file: "6.1-controlid-dados-funcionarios-escalas-id.html", title: "6.1 ControlID - Dados Funcionários - Escalas ID" },
             { file: "6.2-controlid-escalas.html", title: "6.2 ControlID - Escalas" },
-            { file: "6.3-controlid-dados-funcionarios-api.html", title: "6.3 ControlID - Dados Funcionários - API" },
+            { file: "6.3-controlid-dados-funcionarios.html", title: "6.3 ControlID - Dados Funcionários - API" },
             { file: "6.4-controlid-absenteismo.html", title: "6.4 ControlID - Absenteísmo" },
             { file: "6.5-controlid-horas-extras.html", title: "6.5 ControlID - Horas Extras" }
         ]

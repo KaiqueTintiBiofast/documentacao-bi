@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>6.3 ControlID - Dados Funcionários</title><link rel="stylesheet" href="../assets/css/styles.css"><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=0xBeu03fkI-oxwvphw7ZvSSkUlWXGXUymixCwWT3kSKbQSjuPhGX8no56xjd0b8p1ZuwaUIIEuDHI2Fr99L9mXgxzEE-mn2YvF2YbnZScj8K1K-RPH20EJV6zWCQTGalY6FhK9LzcTaBehnWQGaQR_gH-1_mk6JB4mV4tjd8WJ_QmC6fEcBOq5IGaro4UYaxDWTRIM-309B2U7RcGxUG02aX5Ecl1Tz0fSelJ8u-dmnE9tEDtPlREF7NN8CCzKB8gwNVZ2qeKmvWaXoQ5PwbjTkJjNYlGLi6hm_vdGEHltPDRZJOPPsd2M8tX1ooGndd4pyQzKtm_2D3hkvOvjW63A" charset="UTF-8"></script></head><body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container"><header class="header"><h1>6.3 ControlID - Dados Funcionários</h1><span class="badge production">Em Produção</span></header><section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div><div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div><div class="info-card"><strong>Status</strong><span>Ativo no n8n</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div></section><nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav><section class="section"><h2 id="objetivo">Objetivo</h2><p>Consultar os dados cadastrais dos funcionários na API RHID/ControlID, complementar cada registro com o nome do departamento e disponibilizar o resultado consolidado em JSON para consumo no Power BI.</p><p>O fluxo normaliza datas de admissão e demissão para <code>AAAA-MM-DD</code> e preserva informações como matrícula, empresa, função, CPF, PIS e situação cadastral.</p></section><section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Webhook (GET ou POST), Token - ControlID, GET - Funcionários, Formatando Data Admissão, GET - Departamento, departamentos formatado, Formatação de Dados, Respond to Webhook, Power BI / consumidor JSON"><div class="step">Webhook (GET ou POST)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Token - ControlID</div><span class="arrow" aria-hidden="true">↓</span><div class="step">GET - Funcionários</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Formatando Data Admissão</div><span class="arrow" aria-hidden="true">↓</span><div class="step">GET - Departamento</div><span class="arrow" aria-hidden="true">↓</span><div class="step">departamentos formatado</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Formatação de Dados</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Power BI / consumidor JSON</div></div></section><section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O fluxo está ativo no JSON exportado. O Webhook aceita GET e POST, autentica na ControlID, consulta funcionários e departamentos e devolve os registros formatados.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody><tr><td>Webhook</td><td>Recebe a solicitação.</td><td>GET e POST; rota <code>/api/pb/usuario</code>; Header Auth <code>Authorization BI</code>; resposta por node dedicado.</td></tr><tr><td>Token - ControlID</td><td>Obtém token para chamadas seguintes.</td><td>POST <code>https://sso-backend.controlid.com.br:5000/api/auth/login</code>; token em <code>Data[0].token</code>; possui <code>alwaysOutputData</code> habilitado.</td></tr><tr><td>GET - Funcionários</td><td>Consulta cadastro de pessoas.</td><td>GET <code>https://www.rhid.com.br/v2/customerdb/person.svc/a_status/tudo</code>; parâmetros de colunas, busca e ordenação; token Bearer e <code>x-cid-rhid</code>.</td></tr><tr><td>Formatando Data Admissão</td><td>Transforma datas e gera um primeiro conjunto de campos.</td><td>Converte datas recebidas em formato com milissegundos desde a época Unix; sua saída é usada para prosseguir ao node de departamentos.</td></tr><tr><td>GET - Departamento</td><td>Consulta departamentos.</td><td>GET <code>https://www.rhid.com.br/v2/customerdb/department.svc/a</code>; token Bearer e <code>x-cid-rhid</code>.</td></tr><tr><td>departamentos formatado</td><td>Mapeia o cadastro de departamentos.</td><td>Converte <code>data</code> em itens com <code>idDepartment</code> e <code>departmentName</code>.</td></tr><tr><td>Formatação de Dados</td><td>Une os dados originais de funcionários aos nomes dos departamentos.</td><td>Lê o resultado de <code>GET - Funcionários</code> e os itens de <code>departamentos formatado</code>; retorna 12 campos.</td></tr><tr><td>Respond to Webhook</td><td>Devolve o resultado.</td><td>JSON; expressão <code>{{ $input.all().map(item =&gt; item.json) }}</code>.</td></tr></tbody></table></section><section class="section"><h2 id="integracoes">APIs e parâmetros</h2><p>Não há SQL neste workflow. Os dados vêm de duas consultas HTTP à API RHID, após autenticação na ControlID.</p><table><thead><tr><th scope="col">Integração</th><th scope="col">Método</th><th scope="col">Finalidade</th></tr></thead><tbody><tr><td><code>/api/auth/login</code></td><td>POST</td><td>Obter token de acesso.</td></tr><tr><td><code>/person.svc/a_status/tudo</code></td><td>GET</td><td>Consultar funcionários, com parâmetros de colunas e ordenação pelo nome.</td></tr><tr><td><code>/department.svc/a</code></td><td>GET</td><td>Consultar identificadores e nomes dos departamentos.</td></tr><tr><td><code>/api/pb/usuario</code></td><td>GET / POST</td><td>Disponibilizar a resposta JSON por Webhook.</td></tr></tbody></table><p><strong>Segurança:</strong> o JSON exportado inclui senha, cookies e identificadores de sessão/cabeçalhos copiados do navegador. Esses valores não foram reproduzidos nesta documentação. Recomenda-se rotacionar a senha exposta e utilizar credenciais gerenciadas no n8n.</p></section><section class="section"><h2 id="codigo">Código JavaScript</h2><p>Scripts originais dos três nodes Code, preservados para consulta e cópia.</p><h3>Formatando Data Admissão</h3><div class="code-actions"><button type="button" data-copy-target="code-1" data-copy-status="status-1">Copiar código</button><span class="copy-status" id="status-1" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-1">const funcionarios = $json.data || [];
+
+return funcionarios.map(user =&gt; {
+  let dataAdmissao = null;
+
+  if (user.admissionDate) {
+    const match = user.admissionDate.match(/\d+/);
+
+    if (match) {
+      dataAdmissao = new Date(
+        Number(match[0])
+      ).toISOString().split(&#x27;T&#x27;)[0];
+    }
+  }
+
+  let dataDemissao = null;
+
+  if (user.dismissalDate) {
+    const match = user.dismissalDate.match(/\d+/);
+
+    if (match) {
+      dataDemissao = new Date(
+        Number(match[0])
+      ).toISOString().split(&#x27;T&#x27;)[0];
+    }
+  }
+
+  return {
+    json: {
+      id: user.id,
+      name: user.name,
+      matricula: user.registration,
+      status: user.statusStr,
+      dataAdmissao,
+      dataDemissao,
+      cpf: user.cpf
+    }
+  };
+});</code></pre><h3>departamentos formatado</h3><div class="code-actions"><button type="button" data-copy-target="code-2" data-copy-status="status-2">Copiar código</button><span class="copy-status" id="status-2" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-2">const departamentos = $json.data || [];
+
+return departamentos.map(item =&gt; ({
+  json: {
+    idDepartment: item.id,
+    departmentName: item.name
+  }
+}));</code></pre><h3>Formatação de Dados</h3><div class="code-actions"><button type="button" data-copy-target="code-3" data-copy-status="status-3">Copiar código</button><span class="copy-status" id="status-3" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-3">const funcionarios =
+  $(&#x27;GET - Funcionários&#x27;).first().json.data || [];
+
+const departamentos =
+  $(&#x27;departamentos formatado&#x27;).all();
+
+const mapaDepartamentos = {};
+
+for (const dep of departamentos) {
+  mapaDepartamentos[dep.json.idDepartment] =
+    dep.json.departmentName;
+}
+
+return funcionarios.map(user =&gt; {
+
+  let dataAdmissao = null;
+
+  if (user.admissionDate) {
+    const match = user.admissionDate.match(/\d+/);
+
+    if (match) {
+      dataAdmissao = new Date(
+        Number(match[0])
+      ).toISOString().split(&#x27;T&#x27;)[0];
+    }
+  }
+
+  let dataDemissao = null;
+
+  if (user.dismissalDate) {
+    const match = user.dismissalDate.match(/\d+/);
+
+    if (match) {
+      dataDemissao = new Date(
+        Number(match[0])
+      ).toISOString().split(&#x27;T&#x27;)[0];
+    }
+  }
+
+  return {
+    json: {
+      id: user.id,
+      companyName: user.companyName,
+
+      idDepartment: user.idDepartment,
+      departamento:
+        mapaDepartamentos[user.idDepartment] || null,
+
+      name: user.name,
+      pis: user.pis,
+      cpf: user.cpf,
+      matricula: user.registration,
+      roleName: user.roleName,
+      statusStr: user.statusStr,
+
+      dataAdmissao,
+      dataDemissao
+    }
+  };
+});</code></pre></section><section class="section"><h2 id="campos">Campos retornados</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td><code>id</code></td><td>Identificador do funcionário no RHID.</td></tr><tr><td><code>companyName</code></td><td>Nome da empresa vinculada ao funcionário.</td></tr><tr><td><code>idDepartment</code></td><td>Identificador do departamento.</td></tr><tr><td><code>departamento</code></td><td>Nome do departamento obtido da consulta de departamentos; nulo quando não há correspondência.</td></tr><tr><td><code>name</code></td><td>Nome do funcionário.</td></tr><tr><td><code>pis</code></td><td>Número do PIS.</td></tr><tr><td><code>cpf</code></td><td>CPF do funcionário.</td></tr><tr><td><code>matricula</code></td><td>Matrícula, proveniente de <code>registration</code>.</td></tr><tr><td><code>roleName</code></td><td>Nome do cargo/função.</td></tr><tr><td><code>statusStr</code></td><td>Descrição textual da situação do funcionário.</td></tr><tr><td><code>dataAdmissao</code></td><td>Data de admissão convertida para AAAA-MM-DD, quando informada.</td></tr><tr><td><code>dataDemissao</code></td><td>Data de demissão convertida para AAAA-MM-DD, quando informada.</td></tr></tbody></table><p><strong>Observação:</strong> a saída do node intermediário <code>Formatando Data Admissão</code> não é a resposta final. O node <code>Formatação de Dados</code> recompõe os funcionários a partir do resultado original e acrescenta as informações de departamento.</p></section><section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody><tr><td>Erro de autenticação</td><td>Credencial de Header Auth ou token da ControlID inválido.</td><td>Verificar <code>Authorization BI</code>, retorno do login e Bearer token.</td></tr><tr><td>Lista de funcionários vazia</td><td>Resposta sem <code>data</code> ou filtros/parâmetros de consulta inesperados.</td><td>Inspecionar a saída de <code>GET - Funcionários</code>.</td></tr><tr><td>Departamento nulo</td><td><code>idDepartment</code> sem correspondência no cadastro de departamentos.</td><td>Comparar identificadores das duas respostas HTTP.</td></tr><tr><td>Data inválida ou erro no Code</td><td>Data da API não corresponde ao padrão esperado pelo regex de milissegundos.</td><td>Verificar <code>admissionDate</code> e <code>dismissalDate</code> antes da conversão.</td></tr><tr><td>Funcionários ausentes ou repetidos</td><td>Paginação ou cardinalidade da resposta da API não foi validada.</td><td>Comparar a quantidade de registros retornados com o total informado pela API.</td></tr><tr><td>Erro de vínculo entre nodes</td><td><code>Formatação de Dados</code> referencia resultados de nodes anteriores.</td><td>Validar a execução completa e as saídas de <code>GET - Funcionários</code> e <code>departamentos formatado</code>.</td></tr><tr><td>Resposta JSON inesperada</td><td>Falha em um node ou mudança no formato de saída.</td><td>Inspecionar o <code>Respond to Webhook</code> e os itens recebidos.</td></tr><tr><td>Dados sensíveis expostos</td><td>Senha e cookies presentes no export do workflow.</td><td>Rotacionar credenciais e remover cabeçalhos de sessão desnecessários, após validação.</td></tr></tbody></table></section><section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>08/12/2026</td><td>Documentação inicial do fluxo 6.3, incluindo arquitetura, APIs, nodes, scripts, campos e troubleshooting.</td><td>Kaique Tinti</td></tr></tbody></table></section><footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>

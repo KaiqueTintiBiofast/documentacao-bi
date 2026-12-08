@@ -1,19 +1,83 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>6.5 ControlID - Horas Extras</title><link rel="stylesheet" href="../assets/css/styles.css"></head>
-<body><div class="top-bar"></div><div class="app-shell">
-<aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside>
-<main class="container">
-<header class="header"><h1>6.5 ControlID - Horas Extras</h1><span class="badge production">Ativo</span></header>
-<section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div><div class="info-card"><strong>Status</strong><span>Ativo</span></div><div class="info-card"><strong>Responsável pela criação e alteração dos fluxos</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Tipo de execução</strong><span>API via Webhook</span></div><div class="info-card"><strong>Destino / consumidor</strong><span>Power BI</span></div></section>
-<nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav>
-<section class="section"><h2 id="objetivo">Objetivo</h2><p>Extrair o relatório de horas extras do RHID, normalizar os campos de horas e relacionar cada registro à matrícula do funcionário.</p></section>
-<section class="section"><h2 id="endpoint">Endpoint e método</h2><p><strong>Endpoint:</strong> <code>/api/pb/horas-extras</code></p><p><strong>Método HTTP:</strong> <code>POST</code></p></section>
-<section class="section"><h2 id="parametros">Parâmetros de entrada</h2><pre class="code"><code>{"dt_ini":"YYYY-MM-DD","dt_fin":"YYYY-MM-DD"}</code></pre></section>
-<section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Fluxo resumido de horas extras"><div class="step">Webhook</div><span class="arrow">↓</span><div class="step">Token ControlID</div><span class="arrow">↓</span><div class="step">Formatar datas</div><span class="arrow">↓</span><div class="step">Solicitar relatório RHID</div><span class="arrow">↓</span><div class="step">Aguardar processamento</div><span class="arrow">↓</span><div class="step">Consultar status</div><span class="arrow">↓</span><div class="step">Download</div><span class="arrow">↓</span><div class="step">Extrair arquivo</div><span class="arrow">↓</span><div class="step">Formatar horas extras</div><span class="arrow">↓</span><div class="step">Consultar funcionários</div><span class="arrow">↓</span><div class="step">Relacionar PIS x matrícula</div><span class="arrow">↓</span><div class="step">Respond to Webhook</div></div></section>
-<section class="section"><h2 id="regras">Regras de negócio</h2><ul><li>Relacionar os registros pela associação entre PIS e matrícula do funcionário.</li><li>Normalizar os campos de horas antes da resposta.</li><li>Não expor configurações de autenticação nesta documentação.</li></ul></section>
-<section class="section"><h2 id="dependencias">Dependências</h2><p>API ControlID/RHID e dados de funcionários utilizados para relacionamento PIS x matrícula.</p></section>
-<section class="section"><h2 id="pendencias">Pendências</h2><ul><li>Formato final dos campos de horas: A confirmar no workflow publicado.</li><li>Nodes exatos, extração do arquivo e Code: A confirmar no workflow n8n publicado.</li><li>Campos finais da resposta JSON: A confirmar no workflow publicado.</li></ul></section>
-<section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>27/11/2026</td><td>Criação da documentação do fluxo 6.5.</td><td>Kaique Tinti</td></tr></tbody></table></section>
-<footer class="footer">Última atualização: <time id="updated"></time></footer>
-</main></div><script src="../assets/js/app.js" defer></script></body></html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>6.5 ControlID - Horas Extras</title><link rel="stylesheet" href="../assets/css/styles.css"><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=MaLjRCERvTXKyDtSzsTTMQ_ONWScB_xly5DEEuDy1nNQzRBAA2hzlwOEZI0rixTcEQczC8b7HQMyQX4KrtIwg0qOpmr6wQm_xUJ63NIbkCrPhiWe28Jpm40yyJllDhsN3E2qB6Aw6erP_gFGGZZ4S6REO51ghHLF1wkUuW1TIG5PSrmb1ZBKH0vmorrYbr5pXER71t-quYGuwsWELLgp2qDfHlq6pDeiNYUz8YIkDrgK3h0LiUvHQ0KRCtSeqEl8QtEzbv2qJEx2AVvI9s8dOSt9dRrOzUX4H2MAhqRpkuUU0RYq15_y4YntmqOUJrhsToXzfYHszP1dQe9H9OugJA" charset="UTF-8"></script></head><body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container"><header class="header"><h1>6.5 ControlID - Horas Extras</h1><span class="badge production">Em Produção</span></header><section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div><div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div><div class="info-card"><strong>Status</strong><span>Ativo no n8n</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div></section><nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav><section class="section"><h2 id="objetivo">Objetivo</h2><p>Consultar o relatório de horas extras dos colaboradores ativos no RHID/ControlID, considerando o intervalo solicitado, e disponibilizar os dados em JSON para consumo no Power BI.</p><p>O fluxo solicita a geração de um relatório CSV, acompanha sua conclusão, extrai os registros, converte horários para frações de dia compatíveis com o Excel e relaciona o PIS do relatório à matrícula dos funcionários.</p></section><section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Webhook POST, Token - ControlID, Edit Fields, Obter Guid - download do Relatório, Wait → Consultar Status → If (loop até concluir), Download Relatório - CSV, Extrair Dados do Arquivo, Formatar Horas Extras, GET - Funcionários (workflow 6.3), Mesclar PIS Funcionário ↔ Matrícula Funcionário, Respond to Webhook, Power BI"><div class="step">Webhook POST</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Token - ControlID</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Edit Fields</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Obter Guid - download do Relatório</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Wait → Consultar Status → If (loop até concluir)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Download Relatório - CSV</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Extrair Dados do Arquivo</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Formatar Horas Extras</div><span class="arrow" aria-hidden="true">↓</span><div class="step">GET - Funcionários (workflow 6.3)</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Mesclar PIS Funcionário ↔ Matrícula Funcionário</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Power BI</div></div><p>O node <code>If</code> retorna ao <code>Wait</code> enquanto o relatório não está concluído. O node <code>GET - Funcionários-off</code> está desativado e desconectado do processamento principal.</p></section><section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O workflow está ativo no JSON exportado. O caminho principal contém autenticação, solicitação assíncrona, extração, enriquecimento e resposta JSON. Há também duas notas visuais e um node desativado.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody><tr><td>Webhook</td><td>Recebe as datas solicitadas.</td><td>POST <code>/api/pb/horas-extras</code>; Header Auth <code>Authorization BI</code>; body <code>dt_ini</code> e <code>dt_fin</code>.</td></tr><tr><td>Token - ControlID</td><td>Autentica na ControlID.</td><td>POST <code>https://sso-backend.controlid.com.br:5000/api/auth/login</code>; token em <code>Data[0].token</code>.</td></tr><tr><td>Edit Fields</td><td>Adapta as datas.</td><td>Cria <code>ini_rhid</code> e <code>fim_rhid</code> removendo os hífens das datas do Webhook.</td></tr><tr><td>Obter Guid - download do Relatório</td><td>Solicita a geração do relatório.</td><td>POST <code>https://www.rhid.com.br/v2/report.svc/ponto</code>; relatório <code>horas_extra</code>; CSV; agrupamento <code>Department</code>; <code>status=1</code>.</td></tr><tr><td>Wait</td><td>Aguarda antes da próxima verificação.</td><td>Parâmetro <code>amount=3</code>; unidade de espera não explicitada no JSON.</td></tr><tr><td>Consultar Status</td><td>Consulta o processamento do relatório.</td><td>GET <code>https://www.rhid.com.br/v2/customerdb/notify.svc/specificGuid/?guid=...</code>.</td></tr><tr><td>If</td><td>Controla a espera e o download.</td><td>Verifica <code>IsConcluded</code>; se verdadeiro, baixa o relatório; caso contrário, retorna ao Wait.</td></tr><tr><td>Download Relatório - CSV</td><td>Recupera o arquivo.</td><td>POST <code>https://www.rhid.com.br/v2/customerdb/notify.svc/save_file/?format=CSV&amp;guid=...</code>.</td></tr><tr><td>Extrair Dados do Arquivo</td><td>Extrai os registros do arquivo.</td><td>Operação configurada como <code>xls</code>, embora o relatório seja solicitado como CSV.</td></tr><tr><td>Formatar Horas Extras</td><td>Padroniza as colunas e horários.</td><td>Completa campos ausentes com <code>null</code> e converte textos HH:mm em fração de um dia.</td></tr><tr><td>GET - Funcionários</td><td>Consulta o endpoint interno de funcionários.</td><td>POST <code>https://n8n.cartaobiofast.com.br/webhook/api/pb/usuario</code>; <code>executeOnce=true</code>; autenticação Bearer omitida nesta documentação.</td></tr><tr><td>Mesclar PIS Funcionário &lt;-&gt; Matricula Funcionário</td><td>Acrescenta a matrícula.</td><td>Normaliza o PIS removendo caracteres não numéricos e faz correspondência com os dados do fluxo de funcionários.</td></tr><tr><td>Respond to Webhook</td><td>Retorna o resultado.</td><td>JSON com <code>{{ $input.all().map(item =&gt; item.json) }}</code>.</td></tr><tr><td>GET - Funcionários-off</td><td>Node legado, desativado.</td><td>Consulta direta ao RHID com <code>length=1000</code>; desativado e sem conexão de saída.</td></tr></tbody></table></section><section class="section"><h2 id="integracoes">APIs, parâmetros e regras</h2><p><strong>Não há SQL neste fluxo.</strong> Os dados são obtidos via API RHID/ControlID e complementados por um endpoint n8n de funcionários.</p><table><thead><tr><th scope="col">Parâmetro / componente</th><th scope="col">Configuração</th><th scope="col">Finalidade</th></tr></thead><tbody><tr><td><code>dt_ini</code> / <code>dt_fin</code></td><td>AAAA-MM-DD</td><td>Período solicitado no Webhook.</td></tr><tr><td><code>ini_rhid</code> / <code>fim_rhid</code></td><td>AAAAMMDD</td><td>Período enviado à API.</td></tr><tr><td><code>relatorio</code></td><td><code>horas_extra</code></td><td>Tipo do relatório RHID.</td></tr><tr><td><code>agrupamento</code></td><td><code>Department</code></td><td>Agrupamento por departamento.</td></tr><tr><td><code>agrupaColunas</code></td><td><code>Nenhum</code></td><td>Configuração de agrupamento das colunas.</td></tr><tr><td><code>mostrarExtrasPorPercentual</code></td><td><code>0</code></td><td>Parâmetro da apresentação das horas extras.</td></tr><tr><td><code>status</code></td><td><code>1</code></td><td>Filtro de colaboradores ativos.</td></tr><tr><td><code>GET - Funcionários</code></td><td>POST interno</td><td>Obtém PIS e matrícula para enriquecimento.</td></tr></tbody></table><p><strong>Segurança:</strong> o JSON exportado contém senha, tokens Bearer e cabeçalhos de sessão em texto explícito, inclusive em um node desativado e nos dados fixados. Os valores foram omitidos do HTML. Recomenda-se rotacionar esses segredos e usar credenciais gerenciadas no n8n.</p></section><section class="section"><h2 id="codigo">Códigos e corpo da requisição</h2><p>Corpo da chamada RHID e scripts JavaScript originais, sem alterar a lógica e sem reproduzir credenciais.</p><h3>Corpo JSON - solicitação de horas extras</h3><div class="code-actions"><button type="button" data-copy-target="code-1" data-copy-status="copy-1">Copiar código</button><span class="copy-status" id="copy-1" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-1">{
+  &quot;pdfCartaoPontoParameters&quot;: {
+    &quot;listIdStr&quot;: [],
+    &quot;listCostCenterStr&quot;: [],
+    &quot;listDepartmentStr&quot;: [],
+    &quot;listPersonRoleStr&quot;: [],
+    &quot;listCompanyStr&quot;: [],
+    &quot;listShiftStr&quot;: []
+  },
+  &quot;listIdStr&quot;: [],
+  &quot;ini&quot;: &quot;{{ $json.ini_rhid }}&quot;,
+  &quot;fim&quot;: &quot;{{ $json.fim_rhid }}&quot;,
+  &quot;formatoSaida&quot;: &quot;CSV&quot;,
+  &quot;agrupamento&quot;: &quot;Department&quot;,
+  &quot;agrupaColunas&quot;: &quot;Nenhum&quot;,
+  &quot;mostrarExtrasPorPercentual&quot;: 0,
+  &quot;relatorio&quot;: &quot;horas_extra&quot;,
+  &quot;formatoHoras&quot;: 1,
+  &quot;status&quot;: 1
+}</code></pre><h3>Formatar Horas Extras</h3><div class="code-actions"><button type="button" data-copy-target="code-2" data-copy-status="copy-2">Copiar código</button><span class="copy-status" id="copy-2" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-2">function hhmmToExcelTime(value) {
+  if (!value || typeof value !== &#x27;string&#x27;) return value;
+
+  const [hours, minutes] = value.split(&#x27;:&#x27;).map(Number);
+  return (hours * 60 + minutes) / (24 * 60);
+}
+
+const allFields = new Set();
+
+for (const item of items) {
+  Object.keys(item.json).forEach(field =&gt; {
+    allFields.add(field);
+  });
+}
+
+return items.map(item =&gt; {
+  const row = {};
+
+  for (const field of allFields) {
+    let value = Object.prototype.hasOwnProperty.call(item.json, field)
+      ? item.json[field]
+      : null;
+
+    // Converte qualquer texto no formato HH:mm
+    if (
+      typeof value === &#x27;string&#x27; &amp;&amp;
+      /^\d{1,3}:\d{2}$/.test(value)
+    ) {
+      value = hhmmToExcelTime(value);
+    }
+
+    row[field] = value;
+  }
+
+  return {
+    json: row
+  };
+});</code></pre><h3>Mesclar PIS Funcionário &lt;-&gt; Matricula Funcionário</h3><div class="code-actions"><button type="button" data-copy-target="code-3" data-copy-status="copy-3">Copiar código</button><span class="copy-status" id="copy-3" role="status" aria-live="polite"></span></div><pre class="code"><code id="code-3">const relatorio = $(&#x27;Formatar Horas Extras&#x27;).all();
+const funcionarios = $(&#x27;GET - Funcionários&#x27;).all();
+
+const mapa = {};
+
+for (const item of funcionarios) {
+
+  const pis = String(item.json.pis || &#x27;&#x27;)
+    .replace(/\D/g, &#x27;&#x27;);
+
+  mapa[pis] = item.json.matricula;
+}
+
+return relatorio.map(item =&gt; {
+
+  const pis = String(
+    item.json[&quot;PIS do funcionário&quot;] || &#x27;&#x27;
+  ).replace(/\D/g, &#x27;&#x27;);
+
+  return {
+    json: {
+      ...item.json,
+      matricula: mapa[pis] || null
+    }
+  };
+});</code></pre></section><section class="section"><h2 id="campos">Campos retornados</h2><p>O conjunto de colunas do relatório depende do CSV retornado pelo RHID. O workflow não define uma lista fixa de todas as colunas, mas preserva as existentes e acrescenta a matrícula.</p><table><thead><tr><th scope="col">Campo / grupo</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td><code>PIS do funcionário</code></td><td>Identificador usado para relacionar o relatório ao cadastro de funcionários.</td></tr><tr><td><code>matricula</code></td><td>Matrícula obtida do endpoint de funcionários a partir do PIS; pode ser <code>null</code> quando não há correspondência.</td></tr><tr><td>Campos de horas HH:mm</td><td>Convertidos em frações de dia: 01:30 resulta em 0,0625, formato de tempo do Excel.</td></tr><tr><td>Outras colunas do CSV</td><td>Mantidas pelo Code e padronizadas entre registros; campos ausentes recebem <code>null</code>.</td></tr></tbody></table><p><strong>Atenção:</strong> a conversão de horas não gera horas decimais. Para exibir 1h30 como 1,5 hora no Power BI, será necessário multiplicar a fração por 24.</p></section><section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody><tr><td>Relatório não conclui</td><td>A API mantém <code>IsConcluded=false</code>.</td><td>Inspecionar GUID, Wait e o loop If; avaliar limite de tentativas.</td></tr><tr><td>Erro na extração</td><td>O arquivo é solicitado como CSV, mas o node está em modo <code>xls</code>.</td><td>Inspecionar o arquivo efetivo e validar o modo de extração.</td></tr><tr><td>Horas menores que o esperado</td><td>Os horários são convertidos em frações de dia, não em horas decimais.</td><td>Aplicar formatação de duração ou multiplicar por 24 no Power BI.</td></tr><tr><td>Matrícula nula</td><td>PIS ausente ou divergente entre o CSV e a API de funcionários.</td><td>Comparar <code>PIS do funcionário</code> e <code>pis</code> após remover caracteres não numéricos.</td></tr><tr><td>Funcionários ausentes</td><td>A consulta interna retorna um conjunto incompleto ou falha.</td><td>Testar o fluxo 6.3 e verificar o retorno do node <code>GET - Funcionários</code>.</td></tr><tr><td>Mais de um registro com mesmo PIS</td><td>O mapa do Code mantém a última matrícula encontrada para cada PIS.</td><td>Verificar duplicidades no cadastro antes de alterar a regra.</td></tr><tr><td>Consulta não retorna inativos</td><td>O corpo usa <code>status=1</code>.</td><td>Confirmar o escopo de ativos antes de modificar o filtro.</td></tr><tr><td>Webhook sem resposta</td><td>Erro na geração do relatório, loop prolongado ou falha de um node.</td><td>Verificar a execução e o tempo limite do cliente HTTP.</td></tr><tr><td>Risco de credenciais expostas</td><td>Segredos estão embutidos no JSON e em nodes desativados.</td><td>Rotacionar senhas/tokens e migrar para credenciais seguras do n8n.</td></tr></tbody></table></section><section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>08/12/2026</td><td>Documentação inicial do fluxo 6.5: arquitetura, nodes, APIs, códigos, campos e troubleshooting.</td><td>Kaique Tinti</td></tr></tbody></table></section><footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>

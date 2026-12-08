@@ -1,17 +1,252 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>6.2 ControlID - Escalas</title><link rel="stylesheet" href="../assets/css/styles.css"></head>
-<body><div class="top-bar"></div><div class="app-shell">
-<aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside>
-<main class="container">
-<header class="header"><h1>6.2 ControlID - Escalas</h1><span class="badge production">Ativo</span></header>
-<section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div><div class="info-card"><strong>Status</strong><span>Ativo</span></div><div class="info-card"><strong>Responsável pela criação e alteração dos fluxos</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Tipo de execução</strong><span>Sincronização automática diária</span></div><div class="info-card"><strong>Destino / consumidor</strong><span>Data Table escalas</span></div></section>
-<nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav>
-<section class="section"><h2 id="objetivo">Objetivo</h2><p>Sincronizar escalas ativas do ControlID/RHID na Data Table <code>escalas</code>.</p></section>
-<section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Schedule Trigger, token ControlID, obter escalas ativas, tratamento e upsert"><div class="step">Schedule Trigger</div><span class="arrow">↓</span><div class="step">Token ControlID</div><span class="arrow">↓</span><div class="step">Obter escalas ativas</div><span class="arrow">↓</span><div class="step">Tratamento</div><span class="arrow">↓</span><div class="step">Upsert Data Table escalas</div></div></section>
-<section class="section"><h2 id="campos">Dados principais</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody><tr><td><code>idEscala</code></td><td>Identificador da escala.</td></tr><tr><td><code>nome</code></td><td>Nome da escala.</td></tr></tbody></table></section>
-<section class="section"><h2 id="dependencias">Dependências</h2><p>Data Table <code>escalas</code>, API ControlID/RHID e agendamento diário no n8n.</p></section>
-<section class="section"><h2 id="pendencias">Pendências</h2><ul><li>Horário da execução diária: A confirmar no workflow publicado.</li><li>Chave de upsert e tratamento de escalas removidas: A confirmar no workflow publicado.</li><li>Nodes e Code/transformações definitivos: A confirmar no workflow n8n publicado.</li></ul></section>
-<section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>27/11/2026</td><td>Criação da documentação do fluxo 6.2.</td><td>Kaique Tinti</td></tr></tbody></table></section>
-<footer class="footer">Última atualização: <time id="updated"></time></footer>
-</main></div><script src="../assets/js/app.js" defer></script></body></html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.2 ControlID - Escalas</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="text/javascript"
+    src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=LwR_PbLJ17q2MBU3xAe-yx9t2ultBmlPE-txqFYCa81XPiE7vjVgebIEkQJ0bTonjwWJUtM6GCpVT4t8hWaXZDRcrGukjctJJ0f0maxCjc9gsf8qwrZ2ABvB6v1OTKAUyhjscOzXN4gRWUkF28Q3Pmida5lHPhJMweP0RpNRbBoocWbqYV2MNEXAv7XO6R90pRITiO4_8GQ3dxQ6dS5Lzl_OMHNu2BJWXRBR8X23A70DzW9u3wx1iSII9Lfx4zUFqdklJaqm86eMvnTJYwz14WO8ByWGew2C9x40HeE6WfPe-CfuWZMEMCM_QVmRmVmQ"
+    charset="UTF-8"></script>
+</head>
+
+<body>
+  <div class="top-bar"></div>
+  <div class="app-shell">
+    <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+      <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+    </aside>
+    <main class="container">
+      <header class="header">
+        <h1>6.2 ControlID - Escalas</h1><span class="badge production">Em Produção</span>
+      </header>
+      <section class="info-grid" aria-label="Informações rápidas">
+        <div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div>
+        <div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div>
+        <div class="info-card"><strong>Status</strong><span>Ativo no n8n</span></div>
+        <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+        <div class="info-card"><strong>Frequência / destino</strong><span>Diariamente às 05:05 / Data Table
+            escalas</span></div>
+      </section>
+      <nav class="summary" aria-label="Sumário da página">
+        <h2>Sumário</h2>
+        <ul id="summary-list"></ul>
+      </nav>
+      <section class="section">
+        <h2 id="objetivo">Objetivo</h2>
+        <p>Consultar as escalas ativas do ControlID/RHID, extrair seus identificadores e nomes e manter a Data Table
+          <code>escalas</code> do n8n atualizada por meio de operação <code>upsert</code>.</p>
+        <p>O fluxo é executado automaticamente, sem Webhook e sem SQL. A tabela resultante pode servir como cadastro de
+          referência para relacionar o identificador de escala atual dos funcionários com o nome da escala.</p>
+      </section>
+      <section class="section">
+        <h2 id="arquitetura">Arquitetura</h2>
+        <div class="flow flow-vertical" role="img"
+          aria-label="Schedule Trigger, Token - ControlID, Obter Guid - download do Relatório, Code in JavaScript, Upsert row(s) - Data Table escalas">
+          <div class="step">Schedule Trigger</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Token - ControlID</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Obter Guid - download do Relatório</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code in JavaScript</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Upsert row(s) - Data Table escalas</div>
+        </div>
+      </section>
+      <section class="section">
+        <h2 id="n8n">Fluxo n8n</h2>
+        <p>O workflow está ativo no arquivo exportado e tem cinco nodes conectados sequencialmente.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Node</th>
+              <th scope="col">Função</th>
+              <th scope="col">Configurações relevantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Schedule Trigger</td>
+              <td>Inicia o processamento automaticamente.</td>
+              <td>Agendamento diário configurado para <code>05:05</code>, conforme fuso horário do n8n.</td>
+            </tr>
+            <tr>
+              <td>Token - ControlID</td>
+              <td>Solicita um token de autenticação.</td>
+              <td><code>POST https://sso-backend.controlid.com.br:5000/api/auth/login</code>; login de operador; token
+                em <code>Data[0].token</code>. Credenciais omitidas.</td>
+            </tr>
+            <tr>
+              <td>Obter Guid - download do Relatório</td>
+              <td>Busca a lista de escalas ativas.</td>
+              <td>
+                <code>GET https://www.rhid.com.br/v2/customerdb/shift.svc/a_status_reduced/ativo?start=0&amp;length=500</code>;
+                headers <code>Authorization: Bearer</code>, <code>Content-Type</code> e <code>x-cid-rhid</code>.</td>
+            </tr>
+            <tr>
+              <td>Code in JavaScript</td>
+              <td>Transforma a lista de escalas em itens.</td>
+              <td>Lê <code>$json.data</code> e retorna <code>id</code> e <code>nome</code> para cada escala.</td>
+            </tr>
+            <tr>
+              <td>Upsert row(s)</td>
+              <td>Insere ou atualiza os registros.</td>
+              <td>Data Table <code>escalas</code>; filtro de correspondência <code>idEscala = {{$json.id}}</code>;
+                mapeia <code>idEscala</code> e <code>nome</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="integracoes">APIs e armazenamento</h2>
+        <p><strong>Não há consulta SQL.</strong> O fluxo consome duas APIs e grava os resultados no banco interno do
+          n8n.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Origem / destino</th>
+              <th scope="col">Método / operação</th>
+              <th scope="col">Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ControlID /api/auth/login</code></td>
+              <td>POST</td>
+              <td>Autenticação e obtenção de token.</td>
+            </tr>
+            <tr>
+              <td><code>RHID /shift.svc/a_status_reduced/ativo</code></td>
+              <td>GET</td>
+              <td>Consulta escalas ativas, com <code>start=0</code> e <code>length=500</code>.</td>
+            </tr>
+            <tr>
+              <td><code>Data Table escalas</code></td>
+              <td>Upsert</td>
+              <td>Persistência por identificador da escala.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>Limite de consulta:</strong> o endpoint está configurado para solicitar até 500 registros a partir da
+          posição zero. O JSON não contém paginação adicional; se houver mais escalas, elas poderão não ser consultadas.
+        </p>
+        <p><strong>Persistência:</strong> o upsert insere ou atualiza escalas retornadas, mas não exclui automaticamente
+          escalas antigas que deixaram de estar ativas.</p>
+      </section>
+      <section class="section">
+        <h2 id="codigo">Código JavaScript</h2>
+        <p>Script original do node <code>Code in JavaScript</code>:</p>
+        <div class="code-actions"><button type="button" data-copy-target="js-code"
+            data-copy-status="js-copy-status">Copiar código</button><span class="copy-status" id="js-copy-status"
+            role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="js-code">return $json.data.map(escala =&gt; ({
+  json: {
+    id: escala.id,
+    nome: escala.name
+  }
+}));</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="campos">Campos armazenados</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Campo</th>
+              <th scope="col">Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>idEscala</code></td>
+              <td>Identificador numérico da escala, proveniente de <code>escala.id</code>. É o campo usado para
+                localizar registros no upsert.</td>
+            </tr>
+            <tr>
+              <td><code>nome</code></td>
+              <td>Nome da escala, proveniente de <code>escala.name</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>O Code produz inicialmente <code>id</code> e <code>nome</code>. O node de Data Table mapeia <code>id</code>
+          para <code>idEscala</code>.</p>
+      </section>
+      <section class="section">
+        <h2 id="troubleshooting">Troubleshooting</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Problema</th>
+              <th scope="col">Possível causa</th>
+              <th scope="col">Ação recomendada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Erro de autenticação</td>
+              <td>Credencial inválida ou token expirado.</td>
+              <td>Conferir o login e o retorno <code>Data[0].token</code>, sem expor a senha.</td>
+            </tr>
+            <tr>
+              <td>Nenhuma escala retornada</td>
+              <td>API sem dados, filtro de ativo ou resposta inesperada.</td>
+              <td>Inspecionar a saída do HTTP Request e a propriedade <code>data</code>.</td>
+            </tr>
+            <tr>
+              <td>Escalas ausentes</td>
+              <td>A chamada solicita apenas os primeiros 500 registros.</td>
+              <td>Verificar a paginação e a quantidade total informada pela API.</td>
+            </tr>
+            <tr>
+              <td>Escala inativa continua na tabela</td>
+              <td>O upsert não remove registros ausentes da resposta.</td>
+              <td>Definir uma regra de inativação ou limpeza somente se necessária ao negócio.</td>
+            </tr>
+            <tr>
+              <td>Erro no Code</td>
+              <td>A propriedade <code>$json.data</code> não é um array.</td>
+              <td>Validar a estrutura do retorno da API.</td>
+            </tr>
+            <tr>
+              <td>Registro não atualizado</td>
+              <td><code>idEscala</code> não corresponde ao <code>id</code> recebido ou há incompatibilidade de tipos.
+              </td>
+              <td>Verificar o filtro do upsert e os tipos das colunas.</td>
+            </tr>
+            <tr>
+              <td>Agendamento em horário inesperado</td>
+              <td>Timezone do n8n diferente do esperado.</td>
+              <td>Verificar o fuso do workflow e da instância.</td>
+            </tr>
+            <tr>
+              <td>Risco de exposição de credenciais</td>
+              <td>O JSON exportado contém senha embutida.</td>
+              <td>Rotacionar o segredo e armazená-lo no gerenciador de credenciais do n8n.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="historico">Histórico de alterações</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Alteração</th>
+              <th scope="col">Responsável</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>08/12/2026</td>
+              <td>Documentação inicial do fluxo 6.2, incluindo arquitetura, nodes, APIs, código, campos e
+                troubleshooting.</td>
+              <td>Kaique Tinti</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <footer class="footer">Última atualização: <time id="updated"></time></footer>
+    </main>
+  </div>
+  <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>

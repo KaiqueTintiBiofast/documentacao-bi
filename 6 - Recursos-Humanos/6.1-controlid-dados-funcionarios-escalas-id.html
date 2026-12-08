@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.1 ControlID - Dados Funcionários - Escalas ID</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script type="text/javascript"
+    src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=hLnq1y-ZlSSpMcfHpRO3Bj3sZSUlTfAxiQnw6LOaZRAaQD6C1wW_yEhZT2Hl_zekDKUgS1CqzAYy5h0lJgsmfVRRY8oLXK0jfplanggteYRNec0A40bzopaRJ6NK_0zs_cT7PzgVTKljmBwJrUpBprWifAAgW_RTfGsWOt5-mGpcFKU7YjoDokDwkbaexk-sDGwqjXWpblgI2he2-jjOM6Vjboj30JMaIfpucNFrx1v_W3yRIaX6hhLYUo2_iBHNZ7xhVDwrgsUyJzn-FJg4pWmolOWCeDBpjydqT0jGRASBOmgjlUUwJBrnvUcgU3tbUi0uP1rFhkolgDvlJupWEQ3fDtFYlhDWJmW73P1UMMU"
+    charset="UTF-8"></script>
+</head>
+
+<body>
+  <div class="top-bar"></div>
+  <div class="app-shell">
+    <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a>
+      <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+    </aside>
+    <main class="container">
+      <header class="header">
+        <h1>6.1 ControlID - Dados Funcionários - Escalas ID</h1><span class="badge production">Em Produção</span>
+      </header>
+      <section class="info-grid" aria-label="Informações rápidas">
+        <div class="info-card"><strong>Área</strong><span>Recursos Humanos</span></div>
+        <div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div>
+        <div class="info-card"><strong>Status</strong><span>Ativo no n8n</span></div>
+        <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+        <div class="info-card"><strong>Frequência / destino</strong><span>Diariamente às 05h / Data Table
+            funcionarios</span></div>
+      </section>
+      <nav class="summary" aria-label="Sumário da página">
+        <h2>Sumário</h2>
+        <ul id="summary-list"></ul>
+      </nav>
+      <section class="section">
+        <h2 id="objetivo">Objetivo</h2>
+        <p>Atualizar diariamente o cadastro de funcionários e seus identificadores de escala atual, consultando as APIs
+          ControlID/RHID e persistindo os dados na Data Table <code>funcionarios</code> do n8n.</p>
+        <p>O fluxo é uma sincronização interna agendada, não um endpoint de consulta para o Power BI. A chave de
+          correspondência do upsert é <code>registration</code>.</p>
+      </section>
+      <section class="section">
+        <h2 id="arquitetura">Arquitetura</h2>
+        <div class="flow flow-vertical" role="img"
+          aria-label="Schedule Trigger (05h), Token - ControlID, Obter Guid - download do Relatório, Code in JavaScript, Loop Over Items (lotes de 10), Obter Guid - download do Relatório1, Code in JavaScript1, Aggregate (após o loop), Code in JavaScript2, Upsert row(s) → Data Table funcionarios">
+          <div class="step">Schedule Trigger (05h)</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Token - ControlID</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Obter Guid - download do Relatório</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code in JavaScript</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Loop Over Items (lotes de 10)</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Obter Guid - download do Relatório1</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code in JavaScript1</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Aggregate (após o loop)</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code in JavaScript2</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Upsert row(s) → Data Table funcionarios</div>
+        </div>
+        <p>O <code>Loop Over Items</code> percorre os funcionários em lotes de 10. A saída de conclusão segue para
+          <code>Aggregate</code>; a saída de processamento chama o detalhe de cada pessoa e retorna ao loop.</p>
+      </section>
+      <section class="section">
+        <h2 id="n8n">Fluxo n8n</h2>
+        <p>O workflow exportado está <strong>ativo</strong> e utiliza autenticação na ControlID, consultas RHID,
+          processamento em lote e persistência no próprio n8n.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Node</th>
+              <th scope="col">Função</th>
+              <th scope="col">Configurações relevantes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Schedule Trigger</td>
+              <td>Inicia automaticamente o fluxo.</td>
+              <td>Agendamento diário configurado para a hora <code>5</code>; fuso efetivo depende da configuração do
+                workflow/instância.</td>
+            </tr>
+            <tr>
+              <td>Token - ControlID</td>
+              <td>Autentica na API ControlID.</td>
+              <td><code>POST https://sso-backend.controlid.com.br:5000/api/auth/login</code>; login de operador; token
+                lido em <code>Data[0].token</code>. Credenciais não reproduzidas nesta página.</td>
+            </tr>
+            <tr>
+              <td>Obter Guid - download do Relatório</td>
+              <td>Obtém a listagem de pessoas.</td>
+              <td>Requisição à API <code>GET https://www.rhid.com.br/v2/customerdb/person.svc/a_status/tudo</code>, com
+                Bearer token e cabeçalho <code>x-cid-rhid</code>. O node contém também um corpo JSON de relatório de
+                absenteísmo com datas fixas de julho/2026, cuja relevância para esta chamada deve ser verificada.</td>
+            </tr>
+            <tr>
+              <td>Code in JavaScript</td>
+              <td>Expande a lista de funcionários.</td>
+              <td>Lê <code>items[0].json.data</code> e cria um item para cada pessoa, com <code>id</code>,
+                <code>registration</code>, <code>name</code> e <code>statusStr</code>.</td>
+            </tr>
+            <tr>
+              <td>Loop Over Items</td>
+              <td>Processa a lista em lotes.</td>
+              <td><code>batchSize = 10</code>; ramo de processamento consulta detalhes; ramo de conclusão alimenta a
+                agregação.</td>
+            </tr>
+            <tr>
+              <td>Obter Guid - download do Relatório1</td>
+              <td>Consulta o detalhe de cada funcionário.</td>
+              <td><code>GET https://www.rhid.com.br/v2/customerdb/person.svc/a/{{$json.id}}</code>; autenticação Bearer
+                e identificação de cliente.</td>
+            </tr>
+            <tr>
+              <td>Code in JavaScript1</td>
+              <td>Normaliza os dados individuais.</td>
+              <td>Produz <code>registration</code>, <code>nome</code>, <code>idPessoa</code>, <code>idShiftAtual</code>
+                e <code>statusStr</code>.</td>
+            </tr>
+            <tr>
+              <td>Aggregate</td>
+              <td>Reúne os resultados do loop.</td>
+              <td>Modo <code>aggregateAllItemData</code>; agrupa os itens processados.</td>
+            </tr>
+            <tr>
+              <td>Code in JavaScript2</td>
+              <td>Separa os registros agregados.</td>
+              <td>Converte <code>$json.data</code> em itens individuais para gravação.</td>
+            </tr>
+            <tr>
+              <td>Upsert row(s)</td>
+              <td>Insere ou atualiza os funcionários.</td>
+              <td>Data Table <code>funcionarios</code>; operação <code>upsert</code>; condição
+                <code>registration = {{$json.registration}}</code>; mapeia cinco colunas.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="integracoes">APIs e armazenamento</h2>
+        <p><strong>Não há SQL neste fluxo.</strong> As fontes são serviços HTTP e o destino é uma Data Table do n8n.</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Componente</th>
+              <th scope="col">Operação</th>
+              <th scope="col">Finalidade</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ControlID /api/auth/login</code></td>
+              <td>POST</td>
+              <td>Obter token de acesso.</td>
+            </tr>
+            <tr>
+              <td><code>RHID /person.svc/a_status/tudo</code></td>
+              <td>GET</td>
+              <td>Consultar a listagem de pessoas.</td>
+            </tr>
+            <tr>
+              <td><code>RHID /person.svc/a/{id}</code></td>
+              <td>GET</td>
+              <td>Consultar informações detalhadas e a escala atual.</td>
+            </tr>
+            <tr>
+              <td><code>Data Table funcionarios</code></td>
+              <td>Upsert</td>
+              <td>Persistir o cadastro atualizado por matrícula.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>Segurança:</strong> o JSON exportado contém credenciais de autenticação em texto explícito.
+          Recomenda-se revogar/substituir a senha exposta e armazená-la em credenciais seguras do n8n, evitando
+          versioná-la no repositório. Esta documentação omite os valores sensíveis.</p>
+      </section>
+      <section class="section">
+        <h2 id="codigo">Código JavaScript</h2>
+        <p>Scripts presentes nos três nodes Code, preservados para consulta e cópia.</p>
+        <h3>Code in JavaScript</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-1" data-copy-status="status-1">Copiar
+            código</button><span class="copy-status" id="status-1" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-1">return items[0].json.data.map(pessoa =&gt; ({
+  json: {
+    id: pessoa.id,
+    registration: pessoa.registration,
+    name: pessoa.name,
+    statusStr: pessoa.statusStr
+  }
+}));</code></pre>
+        <h3>Code in JavaScript1</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-2" data-copy-status="status-2">Copiar
+            código</button><span class="copy-status" id="status-2" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-2">return {
+  registration: $json.registration,
+  nome: $json.name,
+  idPessoa: $json.id,
+  idShiftAtual: $json.idShiftAtual,
+  statusStr: $(&#x27;Code in JavaScript&#x27;).item.json.statusStr
+};</code></pre>
+        <h3>Code in JavaScript2</h3>
+        <div class="code-actions"><button type="button" data-copy-target="code-3" data-copy-status="status-3">Copiar
+            código</button><span class="copy-status" id="status-3" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-3">return $json.data.map(item =&gt; ({
+  json: item
+}));</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="campos">Campos armazenados</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Campo</th>
+              <th scope="col">Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>registration</code></td>
+              <td>Matrícula do funcionário; chave de correspondência no upsert.</td>
+            </tr>
+            <tr>
+              <td><code>nome</code></td>
+              <td>Nome retornado no detalhe da pessoa.</td>
+            </tr>
+            <tr>
+              <td><code>idPessoa</code></td>
+              <td>Identificador numérico da pessoa no RHID.</td>
+            </tr>
+            <tr>
+              <td><code>idShiftAtual</code></td>
+              <td>Identificador numérico da escala atual.</td>
+            </tr>
+            <tr>
+              <td><code>statusStr</code></td>
+              <td>Descrição textual do status, referenciada a partir da listagem inicial.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="troubleshooting">Troubleshooting</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Problema</th>
+              <th scope="col">Possível causa</th>
+              <th scope="col">Ação recomendada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Falha de autenticação</td>
+              <td>Senha/token inválido ou expirado.</td>
+              <td>Revalidar a credencial em armazenamento seguro e a estrutura <code>Data[0].token</code>.</td>
+            </tr>
+            <tr>
+              <td>Funcionários não aparecem</td>
+              <td>A listagem inicial não contém a pessoa ou o campo <code>data</code> mudou.</td>
+              <td>Inspecionar a saída da listagem e do primeiro Code.</td>
+            </tr>
+            <tr>
+              <td>Escala atual vazia</td>
+              <td>O detalhe da pessoa não contém <code>idShiftAtual</code>.</td>
+              <td>Conferir o JSON retornado pelo endpoint individual.</td>
+            </tr>
+            <tr>
+              <td>Status incorreto</td>
+              <td>A expressão de <code>statusStr</code> depende do pareamento com o primeiro Code.</td>
+              <td>Validar o item correspondente durante a execução do loop.</td>
+            </tr>
+            <tr>
+              <td>Dados duplicados ou não atualizados</td>
+              <td>Matrícula ausente, alterada ou não correspondente.</td>
+              <td>Conferir <code>registration</code> e a condição do upsert.</td>
+            </tr>
+            <tr>
+              <td>Erro no Aggregate/Code final</td>
+              <td>A estrutura <code>$json.data</code> não corresponde à saída agregada.</td>
+              <td>Inspecionar a saída de Aggregate antes de executar o Code final.</td>
+            </tr>
+            <tr>
+              <td>Dados incompletos</td>
+              <td>Falha em requisições individuais ou interrupção do loop.</td>
+              <td>Examinar os lotes e o histórico de execução.</td>
+            </tr>
+            <tr>
+              <td>Agendamento fora do horário esperado</td>
+              <td>Fuso horário configurado na instância/workflow.</td>
+              <td>Validar timezone e execução do Schedule Trigger.</td>
+            </tr>
+            <tr>
+              <td>Parâmetros de relatório sem efeito</td>
+              <td>O primeiro node RHID tem corpo de relatório configurado apesar de usar endpoint de pessoas.</td>
+              <td>Verificar se o corpo é necessário; não alterar sem teste.</td>
+            </tr>
+            <tr>
+              <td>Risco de exposição de acesso</td>
+              <td>Credenciais embutidas no JSON exportado.</td>
+              <td>Rotacionar o segredo e migrar para credenciais seguras do n8n.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section">
+        <h2 id="historico">Histórico de alterações</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Alteração</th>
+              <th scope="col">Responsável</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>08/12/2026</td>
+              <td>Documentação inicial do fluxo 6.1, incluindo arquitetura, APIs, nodes, scripts, campos e
+                troubleshooting.</td>
+              <td>Kaique Tinti</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <footer class="footer">Última atualização: <time id="updated"></time></footer>
+    </main>
+  </div>
+  <script src="../assets/js/app.js" defer></script>
+</body>
+
+</html>
