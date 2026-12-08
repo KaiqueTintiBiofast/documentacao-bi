@@ -59,8 +59,11 @@ const workflowAreas = [
             { file: "6.1-controlid-dados-funcionarios-escalas-id.html", title: "6.1 ControlID - Dados Funcionários - Escalas ID" },
             { file: "6.2-controlid-escalas.html", title: "6.2 ControlID - Escalas" },
             { file: "6.3-controlid-dados-funcionarios.html", title: "6.3 ControlID - Dados Funcionários - API" },
-            { file: "6.4-controlid-absenteismo.html", title: "6.4 ControlID - Absenteísmo" },
-            { file: "6.5-controlid-horas-extras.html", title: "6.5 ControlID - Horas Extras" }
+            { file: "6.4-controlid-absenteismo-ativos.html", title: "6.4 ControlID - Absenteísmo - Ativos" },
+            { file: "6.5-controlid-horas-extras.html", title: "6.5 ControlID - Horas Extras" },
+            { file: "6.6-controlid-absenteismo-inativos.html", title: "6.6 ControlID - Absenteísmo - Inativos" },
+            { file: "6.7-senior-x-controlid-salario-base.html", title: "6.7 Senior x ControlID - Salário Base" },
+            { file: "6.8-senior-x-controlid-salario-descontos.html", title: "6.8 Senior x ControlID - Salário Descontos" }
         ]
     },
     {
