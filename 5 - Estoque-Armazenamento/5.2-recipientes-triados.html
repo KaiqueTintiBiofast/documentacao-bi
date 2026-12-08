@@ -1,22 +1,61 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>5.2 Recipientes Triados</title>
-    <link rel="stylesheet" href="../assets/css/styles.css">
-</head>
-<body>
-    <div class="top-bar"></div>
-    <div class="app-shell">
-        <aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside>
-        <main class="container">
-            <header class="header"><h1>5.2 Recipientes Triados</h1><span class="badge pending">Em documentação</span></header>
-            <section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Estoque/Armazenamento</span></div><div class="info-card"><strong>Status</strong><span>Em documentação</span></div><div class="info-card"><strong>Responsável</strong><span>A confirmar</span></div><div class="info-card"><strong>Frequência / destino</strong><span>A confirmar</span></div></section>
-            <section class="section"><h2>Documentação em construção</h2><p>Registre nesta página o processo completo, incluindo objetivo, arquitetura, fluxo, dados, integrações, tratamento de erros e histórico. Os detalhes ainda não foram confirmados.</p></section>
-            <footer class="footer">Última atualização: <time id="updated"></time></footer>
-        </main>
-    </div>
-    <script src="../assets/js/app.js" defer></script>
-</body>
-</html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>5.2 Recipientes Triados</title><link rel="stylesheet" href="../assets/css/styles.css"><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=-4vSA3i4j7aIuinQxQhXRQbxQEFf06S68NX1t6AdF-H76OgVXG3e_Sw3VR-SKbo-I1vywZUBCsdWT3_QJQ7PvowkF23SbrEwAUawUAdFCiWM7zXSN1TrbjaimukU4_tGA0qi9D0rEBdAu_I8a6Kftdd3jo_AcHT7jVrJ6lhUpAnWPHhrkg2YHZvANFAnGTHtSCG5hFD-njRl9rA_qSU2wSybUcPHjC5zzCAPvvmo_VyiDAkc4lBB8ig0JH5irVuQHiMPTzpKyV_7sdT9BJwZEIRJgWoNKn0B_JDSQtrBHTQOjlVXWFJCQgADs4BdpWADIdtoJkhq2NEhXZcd0peV9Q" charset="UTF-8"></script></head>
+<body><div class="top-bar"></div><div class="app-shell"><aside class="sidebar"><a class="sidebar-title" href="../index.html">Documentação</a><nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav></aside><main class="container">
+<header class="header"><h1>5.2 Recipientes Triados</h1><span class="badge production">Em Produção</span></header>
+<section class="info-grid" aria-label="Informações rápidas"><div class="info-card"><strong>Área</strong><span>Estoque / Armazenamento</span></div><div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div><div class="info-card"><strong>Status</strong><span>Em Produção (ativo no JSON)</span></div><div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div><div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div></section>
+<nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav>
+<section class="section"><h2 id="objetivo">Objetivo</h2><p>Consultar os recipientes triados no banco AR, consolidando a quantidade por unidade de coleta, rota e tipo de recipiente, para o período de entrada informado na requisição.</p><p>Disponibilizar os resultados em um endpoint JSON para análise no Power BI. A contagem utiliza <code>COUNT(*)</code> sobre os registros previamente agrupados por unidade, rota, código externo e recipiente; não representa necessariamente o total físico de recipientes.</p></section>
+<section class="section"><h2 id="arquitetura">Arquitetura</h2><div class="flow flow-vertical" role="img" aria-label="Webhook, MySQL, Code, Respond to Webhook e Power BI"><div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">MySQL</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span><div class="step">Power BI</div></div></section>
+<section class="section"><h2 id="n8n">Fluxo n8n</h2><p>O fluxo recebe as datas inicial e final, consulta os recipientes por rota e unidade, seleciona os campos da resposta e devolve um array JSON. O arquivo exportado indica que o workflow está ativo.</p><table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody>
+<tr><td>Webhook - RECIPIENTES_TRIADOS - Kaique</td><td>Recebe a requisição.</td><td>Método POST; rota <code>/api/pb/5/2</code>; Header Auth: <code>Authorization BI</code>; body: <code>dt_ini</code> e <code>dt_fin</code>.</td></tr>
+<tr><td>MySQL - RECIPIENTES_TRIADOS - Kaique</td><td>Consulta e consolida os recipientes por rota e unidade.</td><td>Banco <code>Banco AR SaveInCloud</code>; filtro <code>a.DATAENTRADA</code> entre as datas informadas; condição <code>a.COLETA &gt;= '800'</code>; agrupamento interno e externo.</td></tr>
+<tr><td>Code - Formatar Resultado Final</td><td>Seleciona os cinco campos da resposta.</td><td>Retorna <code>unidade</code>, <code>rota</code>, <code>detalhe</code>, <code>recipiente</code> e <code>quantidade</code>.</td></tr>
+<tr><td>Respond to Webhook - RECIPIENTES_TRIADOS - Kaique</td><td>Envia os registros ao consumidor.</td><td>Formato JSON; expressão <code>{{ $input.all().map(item =&gt; item.json) }}</code>.</td></tr>
+</tbody></table></section>
+<section class="section"><h2 id="sql">SQL</h2><p>A rota é formada pelo prefixo <code>ROTA</code> seguido do código da rota cadastrada em <code>cad_posto_rota</code>. Quando não há correspondência de posto nessa tabela, é utilizado o código do próprio posto. O <code>INNER JOIN</code> com <code>cad_recep</code> exige que o recipiente esteja cadastrado.</p><p>A consulta primeiro agrupa por unidade, rota cadastrada, código externo e recipiente; depois conta as linhas desse resultado por rota, unidade e recipiente. O campo <code>detalhe</code> recebe o mesmo valor de <code>rota</code>. A ordenação usa <code>seq</code> calculado na subconsulta.</p><div class="code-actions"><button type="button" data-copy-target="sql-query" data-copy-status="sql-copy-status">Copiar SQL</button><span class="copy-status" id="sql-copy-status" role="status" aria-live="polite"></span></div><pre class="code"><code id="sql-query">SELECT unidade, rota, rota detalhe, recipiente, COUNT(*) quantidade FROM(
+SELECT
+cp.NOME unidade, c.COD_EXT, e.NOME recipiente,
+CONCAT(&#x27;ROTA&#x27;,
+case
+when f.posto IS NULL then cp.POSTO ELSE f.rota END) rota, rota+0 seq
+FROM cad_posto cp
+INNER JOIN cad_pac a
+ON a.COLETA = cp.POSTO
+INNER JOIN exames b
+ON b.RA = a.RA
+INNER JOIN cod_externo c
+ON c.ra = b.ra
+AND c.PAI = b.MNEUMONICO
+INNER JOIN cad_exame d
+ON d.PAI = c.PAI
+INNER JOIN cad_recep e
+ON e.ID_RECEP = d.ID_RECEP
+LEFT JOIN cad_posto_rota f
+ON f.posto = cp.POSTO
+WHERE a.DATAENTRADA BETWEEN&#x27;{{ $json.body.dt_ini }} 00:00:00&#x27; AND &#x27;{{ $json.body.dt_fin }} 23:59:59&#x27;
+AND a.COLETA &gt;= &#x27;800&#x27;
+GROUP BY cp.NOME, f.rota, c.COD_EXT, e.NOME) t
+GROUP BY rota,unidade, recipiente
+ORDER BY seq, rota,unidade, recipiente</code></pre></section>
+<section class="section"><h2 id="campos">Campos retornados</h2><table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody>
+<tr><td><code>unidade</code></td><td>Nome do posto ou unidade de coleta, obtido de <code>cad_posto.NOME</code>.</td></tr>
+<tr><td><code>rota</code></td><td>Identificador textual com prefixo <code>ROTA</code> e código da rota ou do posto.</td></tr>
+<tr><td><code>detalhe</code></td><td>Mesmo valor de <code>rota</code>, conforme a expressão <code>rota detalhe</code> do SQL.</td></tr>
+<tr><td><code>recipiente</code></td><td>Nome do recipiente em <code>cad_recep.NOME</code>.</td></tr>
+<tr><td><code>quantidade</code></td><td>Contagem de linhas da subconsulta agrupada, para cada rota, unidade e recipiente.</td></tr>
+</tbody></table><p><strong>Campo auxiliar não retornado:</strong> <code>seq</code> é calculado para ordenação e não integra o JSON final.</p></section>
+<section class="section"><h2 id="troubleshooting">Troubleshooting</h2><table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody>
+<tr><td>Quantidade diferente do esperado</td><td>O agrupamento interno consolida registros por código externo, unidade, rota e recipiente antes do <code>COUNT(*)</code>.</td><td>Comparar a regra de contagem com os registros de <code>cod_externo</code> e a necessidade do relatório.</td></tr>
+<tr><td>Rota inesperada</td><td>Sem correspondência em <code>cad_posto_rota</code>, o SQL utiliza o código do posto como alternativa.</td><td>Validar <code>cad_posto_rota.posto</code>, <code>cad_posto_rota.rota</code> e <code>cad_posto.POSTO</code>.</td></tr>
+<tr><td>Campos <code>rota</code> e <code>detalhe</code> iguais</td><td>O SQL define <code>rota detalhe</code>, reutilizando a mesma expressão.</td><td>Manter o comportamento documentado; alterar somente se houver nova regra de negócio.</td></tr>
+<tr><td>Postos ausentes</td><td>O filtro <code>a.COLETA &gt;= '800'</code> exclui códigos abaixo do limite; os <code>INNER JOINs</code> também exigem correspondências.</td><td>Validar o código de coleta e os relacionamentos entre as tabelas.</td></tr>
+<tr><td>Recipientes ausentes</td><td>O <code>INNER JOIN</code> com <code>cad_recep</code> elimina exames sem recipiente correspondente.</td><td>Verificar <code>cad_exame.ID_RECEP</code> e <code>cad_recep.ID_RECEP</code>.</td></tr>
+<tr><td>Consulta sem resultados</td><td>Período sem registros ou parâmetros de data inválidos.</td><td>Conferir <code>dt_ini</code>, <code>dt_fin</code> e <code>a.DATAENTRADA</code>.</td></tr>
+<tr><td>Ordem das rotas inesperada</td><td><code>seq</code> é derivado da expressão <code>rota+0</code> dentro da subconsulta.</td><td>Verificar o comportamento de conversão numérica e a ordenação no banco.</td></tr>
+<tr><td>Erro de autenticação</td><td>Header Auth ausente ou inválido.</td><td>Conferir a credencial <code>Authorization BI</code>.</td></tr>
+<tr><td>Erro ou lentidão no MySQL</td><td>Volume de dados ou custo dos JOINs e agrupamentos.</td><td>Conferir a conexão <code>Banco AR SaveInCloud</code> e testar intervalos menores.</td></tr>
+<tr><td>Falha na atualização do Power BI</td><td>Erro no endpoint ou mudança no JSON.</td><td>Testar o POST e verificar a saída de cada node.</td></tr>
+</tbody></table></section>
+<section class="section"><h2 id="historico">Histórico de alterações</h2><table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody><tr><td>08/12/2026</td><td>Documentação inicial do fluxo 5.2, incluindo arquitetura, nodes, SQL, campos retornados e troubleshooting.</td><td>Kaique Tinti</td></tr></tbody></table></section>
+<footer class="footer">Última atualização: <time id="updated"></time></footer></main></div><script src="../assets/js/app.js" defer></script></body></html>
