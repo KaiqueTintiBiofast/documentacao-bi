@@ -39,10 +39,12 @@
           (<code>cad_pac.DATAENTRADA</code>), e disponibilizar as contagens por endpoint JSON para o Power BI.</p>
         <p>O fluxo classifica os exames em categorias como FATURADO, OMITIDO, NÃO REALIZADO, EM ANDAMENTO, NOVA COLETA,
           DEVE, AGUARDANDO AUTORIZAÇÃO, DIGITADO e ASSINADO, com tratamento adicional pela função
-          <code>fc_retorna_status</code>.</p>
+          <code>fc_retorna_status</code>.
+        </p>
         <p><strong>Regra de negócio:</strong> <code>quantidade</code> conta linhas de exames dentro de cada convênio e
           status; não é uma contagem distinta de pacientes nem uma medida de valor financeiro. Apesar de
-          <code>[%Valor]</code> constar no nome do workflow, a SQL exportada não calcula percentuais ou valores.</p>
+          <code>[%Valor]</code> constar no nome do workflow, a SQL exportada não calcula percentuais ou valores.
+        </p>
       </section>
       <section class="section">
         <h2 id="arquitetura">Arquitetura</h2>
@@ -70,19 +72,22 @@
               <td>Webhook - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td>
               <td>Recebe datas para a consulta.</td>
               <td>POST; rota <code>/api/pb/3/1</code>; Header Auth <code>Authorization BI</code>; body
-                <code>dt_ini</code> e <code>dt_fin</code>; resposta pelo node Respond to Webhook.</td>
+                <code>dt_ini</code> e <code>dt_fin</code>; resposta pelo node Respond to Webhook.
+              </td>
             </tr>
             <tr>
               <td>MySQL - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td>
               <td>Calcula status e contagens por convênio.</td>
               <td>Credencial <code>Banco AR SaveInCloud</code>; filtro por <code>cad_pac.DATAENTRADA</code>; usa
-                <code>COUNT(*)</code> e regras CASE.</td>
+                <code>COUNT(*)</code> e regras CASE.
+              </td>
             </tr>
             <tr>
               <td>Code - Formatar Resultado Final</td>
               <td>Mapeia campos para o formato de consumo.</td>
               <td>Produz <code>responseBody</code> e <code>total_linhas</code>; campos <code>cd_convenio</code>,
-                <code>nm_convenio</code>, <code>status</code> e <code>quantidade</code>.</td>
+                <code>nm_convenio</code>, <code>status</code> e <code>quantidade</code>.
+              </td>
             </tr>
             <tr>
               <td>Respond to Webhook - PB 3.1 Faturamento - Status por Data de Entrada [%Valor] - por Convênio</td>
@@ -221,7 +226,8 @@ return [
             <tr>
               <td><code>status</code></td>
               <td>Categoria de status derivada das regras de exames e, quando necessário, de
-                <code>fc_retorna_status</code>.</td>
+                <code>fc_retorna_status</code>.
+              </td>
             </tr>
             <tr>
               <td><code>quantidade</code></td>
@@ -235,7 +241,8 @@ return [
         <p>As condições CASE são avaliadas em ordem. A condição <code>SFAT &lt;&gt; 'N'</code> tem precedência e
           classifica o exame como FATURADO. Em seguida são avaliados OMITIDO, NÃO REALIZADO, EM ANDAMENTO, NOVA COLETA,
           DEVE, AGUARDANDO AUTORIZAÇÃO, DIGITADO e ASSINADO. Quando nenhuma regra se aplica, utiliza-se
-          <code>fc_retorna_status</code>.</p>
+          <code>fc_retorna_status</code>.
+        </p>
         <p>O SQL usa <code>INNER JOIN</code> com convênio, paciente, exames, posto e cadastro de exame; registros sem
           correspondência nesses cadastros não aparecem. O setor é relacionado por <code>LEFT JOIN</code>.</p>
       </section>
