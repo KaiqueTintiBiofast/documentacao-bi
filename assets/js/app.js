@@ -39,7 +39,8 @@ const workflowAreas = [
             { file: "4.1-total-pacientes-atendidos.html", title: "4.1 Total de pacientes atendidos" },
             { file: "4.2-comparativo-liberacao-posto.html", title: "4.2 Relatório Comparativo de Liberação por Posto de Coleta - Previa de Faturamento - Por Data de Assinatura" },
             { file: "4.3-Atualização de Dados.html", title: "4.3 Atualização de Dados" },
-            { file: "4.4-exames-produzidos-assinatura.html", title: "4.4 Relatório de Exames Produzidos - Por Data de Assinatura" }
+            { file: "4.4-exames-produzidos-assinatura.html", title: "4.4 Relatório de Exames Produzidos - Por Data de Assinatura" },
+            { file: "4.5-relatorio-producao-medico-assinatura.html", title: "4.5 Relatório de Produção por Médico - Por Data de Assinatura" }
         ]
     },
     {

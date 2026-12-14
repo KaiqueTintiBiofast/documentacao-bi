@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4.5 Relatório de Produção por Médico - Data de Assinatura</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+<script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Gle3zczETG6IGwiW0IEzG05pY5kWOEARfbpJgeQU44PCYNchQTmqXw6Q-SwvwBMdr9Pr8f7IsSXc_jfhg66b3f93nskO9nCt3B75B0D2QgS4aeLhms2jLBpTc57lTZ_ChI9rfeJ7-nqxyH1bhlaLXeUyvKX7MKUHu2JNvleOM-BgS0Dec-OE5wxyvl6yXiCWrKvWvWbvlw3XpXEzkRXmwbxmuo4YSDb45lFWjvNKVQ2U7b2pKnOlFk5ZNDyAwo-M0BUia-Pr_OmTnwTMGP-J6MAu6K3K8dgar2TzXvv_G3Ksh8Zg4CMXeQF9i3AfZBb_LblSC1i-1ESfagLNTnjb76686vOhq0gVblmA0RqAHtQ" charset="UTF-8"></script></head>
+<body>
+  <div class="top-bar"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="sidebar-title" href="../index.html">Documentação</a>
+      <nav class="sidebar-nav" aria-label="Navegação por área de negócio" data-root="../"></nav>
+    </aside>
+    <main class="container">
+      <header class="header">
+        <h1>4.5 Relatório de Produção por Médico - Data de Assinatura</h1><span class="badge production">Em Produção</span>
+      </header>
+      <section class="info-grid" aria-label="Informações rápidas">
+        <div class="info-card"><strong>Área</strong><span>PCP</span></div>
+        <div class="info-card"><strong>Origem histórica</strong><span>Não informada</span></div>
+        <div class="info-card"><strong>Status</strong><span>Ativo no JSON exportado</span></div>
+        <div class="info-card"><strong>Responsável</strong><span>Kaique Tinti</span></div>
+        <div class="info-card"><strong>Frequência / destino</strong><span>Sob demanda / Power BI</span></div>
+      </section>
+      <nav class="summary" aria-label="Sumário da página"><h2>Sumário</h2><ul id="summary-list"></ul></nav>
+      <section class="section">
+        <h2 id="objetivo">Objetivo</h2>
+        <p>Consultar a produção de exames assinados no banco AR, consolidando por <strong>dia de assinatura, CRM e nome do médico</strong> a quantidade de exames e o valor financeiro total.</p>
+        <p>Disponibilizar exatamente cinco campos em JSON para consumo pelo Power BI: <code>data_assinatura</code>, <code>crm</code>, <code>nome_medico</code>, <code>qtd_exames</code> e <code>valor_total</code>. O intervalo é informado dinamicamente pelo consumidor.</p>
+      </section>
+      <section class="section">
+        <h2 id="arquitetura">Arquitetura</h2>
+        <div class="flow flow-vertical" role="img" aria-label="Webhook, MySQL, Code, Respond to Webhook e Power BI">
+          <div class="step">Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">MySQL - Banco AR</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Code - Formatar Resultado Final</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Respond to Webhook</div><span class="arrow" aria-hidden="true">↓</span>
+          <div class="step">Power BI</div>
+        </div>
+      </section>
+      <section class="section">
+        <h2 id="n8n">Fluxo n8n</h2>
+        <p>O workflow exportado está marcado como ativo, utiliza o fuso <code>America/Sao_Paulo</code> e contém quatro nodes funcionais conectados em sequência, além de uma nota de referência com a SQL. O status ativo não comprova, por si só, a execução bem-sucedida ou a conciliação dos valores.</p>
+        <table><thead><tr><th scope="col">Node</th><th scope="col">Função</th><th scope="col">Configurações relevantes</th></tr></thead><tbody>
+          <tr><td>Webhook - PB 4.5 Relatório de Produção por Médico e Data de Assinatura</td><td>Recebe a requisição.</td><td>POST; rota <code>/api/pb/4/5</code>; Header Auth <code>Authorization BI</code>; resposta por node dedicado. SQL espera <code>body.dt_ini</code> e <code>body.dt_fin</code>.</td></tr>
+          <tr><td>MySQL - PB 4.5 Relatório de Produção por Médico e Data de Assinatura</td><td>Consulta e agrega os exames assinados.</td><td>Credencial <code>Banco AR SaveInCloud</code>; <code>DTASS</code> com limite inicial inclusivo e final exclusivo; <code>SASS &lt;&gt; 'N'</code>; índice <code>i_exames3</code>.</td></tr>
+          <tr><td>Code - Formatar Resultado Final</td><td>Seleciona e converte os campos finais.</td><td>Retorna cinco propriedades por registro; converte quantidade e valor para números, usando zero em caso de valor não numérico.</td></tr>
+          <tr><td>Respond to Webhook - PB 4.5 Relatório de Produção por Médico e Data de Assinatura</td><td>Devolve os registros ao consumidor.</td><td><code>respondWith: json</code>; expressão <code>{{ $input.all().map(item =&gt; item.json) }}</code>.</td></tr>
+        </tbody></table>
+        <p><strong>Exemplo de body POST:</strong> <code>{"dt_ini":"2026-11-01","dt_fin":"2026-11-03"}</code>. A autenticação é configurada na credencial do Webhook.</p>
+      </section>
+      <section class="section">
+        <h2 id="sql">SQL</h2>
+        <p>A consulta agrupa por <code>DATE(b.DTASS)</code>, <code>TRIM(a.MEDICO)</code> e <code>TRIM(a.NOMEMED)</code>. O CRM e o nome são obtidos diretamente de <code>cad_pac</code>, evitando o JOIN com <code>crmedico</code>, onde foram observados cadastros repetidos.</p>
+        <p>O valor segue a regra financeira do fluxo 4.4: particular (<code>PART = 1</code>) usa <code>IFNULL(cce.valor_exame, 2) * b.qexa</code>; faturado (<code>PART = 0</code>) usa <code>c.QTDACH * b.qexa</code>. A quantidade usa <code>COUNT(*)</code> após os JOINs e ainda requer validação de cardinalidade.</p>
+        <div class="code-actions"><button type="button" data-copy-target="sql-query" data-copy-status="sql-copy-status">Copiar SQL</button><span class="copy-status" id="sql-copy-status" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="sql-query">SELECT
+    DATE_FORMAT(b.DTASS, '%d/%m/%Y') AS data_assinatura,
+
+    TRIM(a.MEDICO) AS crm,
+
+    TRIM(a.NOMEMED) AS nome_medico,
+
+    COUNT(*) AS qtd_exames,
+
+    SUM(
+        CASE
+            WHEN cf.PART = 1
+                THEN IFNULL(cce.valor_exame, 2) * b.qexa
+
+            WHEN cf.PART = 0
+                THEN c.QTDACH * b.qexa
+
+            ELSE 0
+        END
+    ) AS valor_total
+
+FROM cad_pac a
+
+INNER JOIN exames b USE INDEX(i_exames3)
+    ON b.RA = a.RA
+    AND b.SASS &lt;&gt; 'N'
+
+INNER JOIN cad_posto cp
+    ON cp.POSTO = a.COLETA
+
+INNER JOIN cad_posto cp2
+    ON cp2.POSTO = b.FPAG
+
+INNER JOIN tb_preco_convenio c
+    ON c.CONVENIO = a.CONVENIO
+    AND c.MNEUMONICO = b.MNEUMONICO
+
+INNER JOIN cad_fatura cf
+    ON cf.CODIGO = a.CONVENIO
+
+INNER JOIN cad_exame ce
+    ON ce.MNEU = c.MNEUMONICO
+
+INNER JOIN cad_setor cs
+    ON cs.id_setor = ce.ID_SETOR
+
+LEFT JOIN caixa_comanda cc
+    ON cc.RA = b.RA
+
+LEFT JOIN vw_caixa_comanda_exame cce
+    ON cce.cd_caixa_comanda = cc.cd_caixa_comanda
+    AND cce.pai = ce.MNEU
+    AND cce.incluso = 1
+
+WHERE b.DTASS &gt;= '{{ $json.body.dt_ini }} 00:00:00'
+  AND b.DTASS &lt; DATE_ADD(
+      '{{ $json.body.dt_fin }}',
+      INTERVAL 1 DAY
+  )
+
+GROUP BY
+    DATE(b.DTASS),
+    TRIM(a.MEDICO),
+    TRIM(a.NOMEMED)
+
+ORDER BY
+    DATE(b.DTASS),
+    nome_medico;</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="codigo">Code - Formatar Resultado Final</h2>
+        <p>O node mantém apenas os cinco campos solicitados, sem adicionar códigos internos, RA, convênio ou posto.</p>
+        <div class="code-actions"><button type="button" data-copy-target="code-query" data-copy-status="code-copy-status">Copiar JavaScript</button><span class="copy-status" id="code-copy-status" role="status" aria-live="polite"></span></div>
+        <pre class="code"><code id="code-query">return items.map(item =&gt; ({
+  json: {
+    data_assinatura: item.json.data_assinatura,
+    crm: item.json.crm,
+    nome_medico: item.json.nome_medico,
+    qtd_exames: Number(item.json.qtd_exames) || 0,
+    valor_total: Number(item.json.valor_total) || 0
+  }
+}));
+</code></pre>
+      </section>
+      <section class="section">
+        <h2 id="campos">Campos retornados</h2>
+        <table><thead><tr><th scope="col">Campo</th><th scope="col">Descrição</th></tr></thead><tbody>
+          <tr><td><code>data_assinatura</code></td><td>Dia da assinatura do exame, formato DD/MM/AAAA.</td></tr>
+          <tr><td><code>crm</code></td><td>Valor de <code>cad_pac.MEDICO</code> sem espaços nas extremidades.</td></tr>
+          <tr><td><code>nome_medico</code></td><td>Valor de <code>cad_pac.NOMEMED</code> sem espaços nas extremidades.</td></tr>
+          <tr><td><code>qtd_exames</code></td><td>Quantidade de linhas após os relacionamentos, calculada por <code>COUNT(*)</code>.</td></tr>
+          <tr><td><code>valor_total</code></td><td>Soma financeira dos exames, segundo a regra de particular e faturado do SQL.</td></tr>
+        </tbody></table>
+        <p>Granularidade: uma linha por combinação de <strong>dia de assinatura + CRM + nome médico</strong>. Nomes diferentes para o mesmo CRM podem formar grupos distintos.</p>
+      </section>
+      <section class="section">
+        <h2 id="troubleshooting">Troubleshooting</h2>
+        <table><thead><tr><th scope="col">Problema</th><th scope="col">Possível causa</th><th scope="col">Ação recomendada</th></tr></thead><tbody>
+          <tr><td>Quantidade acima do esperado</td><td><code>COUNT(*)</code> conta linhas após os JOINs, que podem multiplicar registros.</td><td>Comparar com exames de um período curto e verificar cardinalidade de <code>caixa_comanda</code>, <code>vw_caixa_comanda_exame</code> e demais tabelas.</td></tr>
+          <tr><td>Valor total divergente</td><td>Duplicação em JOINs ou aplicação de <code>IFNULL(valor_exame, 2)</code> quando o valor particular é nulo.</td><td>Conciliar com a origem AR e com a regra financeira do fluxo 4.4 antes de considerar validado.</td></tr>
+          <tr><td>Mesmo médico em mais de uma linha no dia</td><td>Variação de grafia em <code>NOMEMED</code> ou CRM com valores diferentes.</td><td>Verificar o cadastro do atendimento; não consolidar por nome sem conferir a identidade.</td></tr>
+          <tr><td>CRM vazio ou inconsistente</td><td><code>cad_pac.MEDICO</code> vazio ou cadastro desatualizado.</td><td>Conferir o atendimento de origem; evitar JOIN direto com <code>crmedico</code> sem chave única.</td></tr>
+          <tr><td>Exames ausentes</td><td><code>SASS = 'N'</code> ou ausência de correspondência em algum <code>INNER JOIN</code>, inclusive postos e preços.</td><td>Validar o RA e os relacionamentos obrigatórios da SQL.</td></tr>
+          <tr><td>Consulta lenta ou timeout</td><td>Intervalo amplo e múltiplos JOINs sobre <code>exames</code>.</td><td>Testar poucos dias, medir execução no AR e inspecionar o plano com <code>EXPLAIN</code> antes de alterar a lógica.</td></tr>
+          <tr><td>Resposta com valores zerados</td><td>O Code converte valores nulos ou não numéricos para zero.</td><td>Inspecionar a saída bruta do MySQL para distinguir ausência de valor de erro de conversão.</td></tr>
+          <tr><td>Falha no Power BI</td><td>Credencial de Header Auth, body sem datas ou formato de resposta incompatível.</td><td>Testar o POST e verificar a saída de Webhook, MySQL, Code e Respond to Webhook.</td></tr>
+        </tbody></table>
+      </section>
+      <section class="section">
+        <h2 id="historico">Histórico de alterações</h2>
+        <table><thead><tr><th scope="col">Data</th><th scope="col">Alteração</th><th scope="col">Responsável</th></tr></thead><tbody>
+          <tr><td>14/12/2026</td><td>Documentação inicial do fluxo 4.5 a partir do JSON exportado, incluindo arquitetura, SQL, JavaScript, cinco campos de saída e pontos de validação.</td><td>Kaique Tinti</td></tr>
+        </tbody></table>
+      </section>
+      <footer class="footer">Última atualização: <time id="updated"></time></footer>
+    </main>
+  </div>
+  <script src="../assets/js/app.js" defer></script>
+</body>
+</html>
